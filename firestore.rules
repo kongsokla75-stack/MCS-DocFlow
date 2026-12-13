@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive & Identity Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'kongsokla75@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return userDocExists()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'user';
+    }
+
+    function userIsActive() {
+      return !userDocExists()
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    // Role Tiers keyed off request.auth.uid
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        isBootstrappedSuperAdmin() ||
+        (userDocExists() && userRole() == 'super_admin' && userIsActive())
+      );
+    }
+
+    function isAdminOrSuperAdmin() {
+      return isSignedIn() && (
+        isBootstrappedSuperAdmin() ||
+        (userDocExists() && (userRole() == 'super_admin' || userRole() == 'admin') && userIsActive())
+      );
+    }
+
+    function isManager() {
+      return isSignedIn() && userDocExists() && userRole() == 'manager' && userIsActive();
+    }
+
+    function isSupervisorOrAbove() {
+      return isAdminOrSuperAdmin() || isManager();
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'department', 'position', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['super_admin', 'admin', 'manager', 'user']
+        && data.status in ['active', 'disabled']
+        && (!('department' in data) || (data.department is string && data.department.size() <= 120))
+        && (!('position' in data) || (data.position is string && data.position.size() <= 120))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
+          'flowType', 'category', 'title', 'source', 'status', 'docDate',
+          'trackingStep', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
+          'flowType', 'category', 'title', 'source', 'status', 'docDate',
+          'dueDate', 'completedDate', 'assignedTo', 'notes', 'trackingStep',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerEmail is string && data.ownerEmail.size() <= 200
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.registryNumber is string && data.registryNumber.size() >= 1 && data.registryNumber.size() <= 64
+        && data.letterNumber is string && data.letterNumber.size() >= 1 && data.letterNumber.size() <= 64
+        && data.flowType in ['incoming', 'outgoing']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 160
+        && data.status in ['received', 'processing', 'reviewing', 'completed', 'archived']
+        && data.docDate is string && data.docDate.size() == 10 && data.docDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 10 && data.dueDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
+        && (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 10 && data.completedDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
+        && (!('assignedTo' in data) || (data.assignedTo is string && data.assignedTo.size() <= 120))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500))
+        && data.trackingStep is number && data.trackingStep >= 1 && data.trackingStep <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomHoliday(data) {
+      return data.keys().hasAll(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.nameKm is string && data.nameKm.size() >= 1 && data.nameKm.size() <= 160
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160
+        && data.type in ['public', 'department']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDocumentSource(data) {
+      return data.keys().hasAll(['nameKm', 'nameEn', 'code', 'category', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['nameKm', 'nameEn', 'code', 'category', 'ownerId', 'createdAt'])
+        && data.nameKm is string && data.nameKm.size() >= 1 && data.nameKm.size() <= 160
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+        && data.category in ['ministry', 'department', 'provincial', 'external']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorId', 'actorEmail', 'actorName', 'actorRole', 'action', 'targetId', 'targetLabel', 'details', 'createdAt'])
+        && data.keys().hasOnly(['actorId', 'actorEmail', 'actorName', 'actorRole', 'action', 'targetId', 'targetLabel', 'details', 'createdAt'])
+        && isValidId(data.actorId)
+        && data.actorEmail is string && data.actorEmail.size() <= 200
+        && data.actorName is string && data.actorName.size() <= 120
+        && data.actorRole in ['super_admin', 'admin', 'manager', 'user']
+        && data.action in [
+          'delete_document', 'update_document', 'delete_holiday', 'delete_source',
+          'create_user', 'delete_user', 'update_role', 'update_settings'
+        ]
+        && data.targetId is string && data.targetId.size() <= 128
+        && data.targetLabel is string && data.targetLabel.size() <= 300
+        && data.details is string && data.details.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll(['ministryNameKm', 'ministryNameEn', 'departmentNameKm', 'departmentNameEn', 'registryPrefix', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['ministryNameKm', 'ministryNameEn', 'departmentNameKm', 'departmentNameEn', 'registryPrefix', 'updatedBy', 'updatedAt'])
+        && data.ministryNameKm is string && data.ministryNameKm.size() >= 1 && data.ministryNameKm.size() <= 160
+        && data.ministryNameEn is string && data.ministryNameEn.size() >= 1 && data.ministryNameEn.size() <= 160
+        && data.departmentNameKm is string && data.departmentNameKm.size() >= 1 && data.departmentNameKm.size() <= 160
+        && data.departmentNameEn is string && data.departmentNameEn.size() >= 1 && data.departmentNameEn.size() <= 160
+        && data.registryPrefix is string && data.registryPrefix.size() >= 1 && data.registryPrefix.size() <= 24
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (UID & Role RBAC: Only Super Admin can create/modify/delete Admin or Manager accounts)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdminOrSuperAdmin());
+      allow list: if isSignedIn() && (isAdminOrSuperAdmin() || resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId) && isSignedIn()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isOwner(userId) && isBootstrappedSuperAdmin() && incoming().role == 'super_admin' && incoming().status == 'active') ||
+          (isOwner(userId) && incoming().role == 'user' && incoming().status == 'active')
+        );
+
+      allow update: if isValidId(userId) && isSignedIn()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'position', 'status', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'position', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isSuperAdmin() && userId != request.auth.uid;
+    }
+
+    // 2. Department Documents (Super Admin, Admin, and supervised Manager can view/CRUD all; Users own docs only)
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid || isSupervisorOrAbove()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || isSupervisorOrAbove()
+      );
+
+      allow create: if isValidId(docId) && isSignedIn() && userIsActive()
+        && isValidDocument(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId) && isSignedIn() && userIsActive()
+        && isValidDocument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'archived' || isAdminOrSuperAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registryNumber', 'letterNumber', 'flowType', 'category', 'title',
+          'source', 'status', 'docDate', 'dueDate', 'completedDate',
+          'assignedTo', 'notes', 'trackingStep', 'updatedAt'
+        ])
+        && (
+          isSupervisorOrAbove() ||
+          existing().ownerId == request.auth.uid
+        );
+
+      // Manager deletions MUST atomically write an audit log in the same batch
+      allow delete: if isValidId(docId) && isSignedIn() && userIsActive() && (
+        isAdminOrSuperAdmin() ||
+        (existing().ownerId == request.auth.uid && !isManager()) ||
+        (isManager() && existsAfter(/databases/$(database)/documents/auditLogs/$('del_' + docId)))
+      );
+    }
+
+    // 3. Custom Holidays (Super Admin, Admin, and supervised Manager can create/delete)
+    match /customHolidays/{holidayId} {
+      allow get: if isValidId(holidayId) && isSignedIn() && (
+        existing().type == 'public' || existing().ownerId == request.auth.uid || isSupervisorOrAbove()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.type == 'public' || resource.data.ownerId == request.auth.uid || isSupervisorOrAbove()
+      );
+      allow create: if isValidId(holidayId) && isSignedIn() && isSupervisorOrAbove()
+        && isValidCustomHoliday(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(holidayId) && isSignedIn() && userIsActive() && (
+        isAdminOrSuperAdmin() ||
+        (isManager() && existsAfter(/databases/$(database)/documents/auditLogs/$('del_hol_' + holidayId)))
+      );
+    }
+
+    // 4. Document Sources (Super Admin, Admin, and supervised Manager can create/delete)
+    match /documentSources/{sourceId} {
+      allow get: if isValidId(sourceId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(sourceId) && isSignedIn() && isSupervisorOrAbove()
+        && isValidDocumentSource(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(sourceId) && isSignedIn() && userIsActive() && (
+        isAdminOrSuperAdmin() ||
+        (isManager() && existsAfter(/databases/$(database)/documents/auditLogs/$('del_src_' + sourceId)))
+      );
+    }
+
+    // 5. Audit Logs (Strictly Immutable; Admin & Super Admin view all, Manager views own supervision logs)
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (
+        isAdminOrSuperAdmin() || existing().actorId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdminOrSuperAdmin() || resource.data.actorId == request.auth.uid
+      );
+      allow create: if isValidId(logId) && isSignedIn() && userIsActive()
+        && isValidAuditLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 6. Core System Settings (Super Admin Write Only; Admin & Manager Read Only)
+    match /systemSettings/{settingId} {
+      allow get: if settingId == 'department' && isSignedIn();
+      allow list: if false;
+      allow create: if settingId == 'department' && isSuperAdmin()
+        && isValidSystemSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if settingId == 'department' && isSuperAdmin()
+        && isValidSystemSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ministryNameKm', 'ministryNameEn', 'departmentNameKm', 'departmentNameEn',
+          'registryPrefix', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

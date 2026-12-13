@@ -1,0 +1,6 @@
+{
+  "name": "MCS DocFlow — ប្រព័ន្ធគ្រប់គ្រងចរន្តឯកសារ",
+  "description": "Department Document Flow Management System for the Ministry of Civil Service with weekly/periodic reports, Cambodian holiday calendar, and role-based governance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
