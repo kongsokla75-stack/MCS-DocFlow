@@ -20,16 +20,11 @@ import {
 } from '../types';
 import {
   DOCUMENT_CATEGORIES,
-<<<<<<< HEAD
-  TRACKING_STAGES,
-  getStatusLabel,
-=======
   DEPARTMENT_TRACKING_STAGES,
   MINISTRY_TRACKING_STAGES,
   getStatusLabel,
   getTrackingScopeLabel,
   getTrackingStage,
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
   t,
 } from '../i18n';
 
@@ -303,10 +298,6 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                       </span>
                       <div className="text-[11px] text-stone-400 font-mono-tabular">
                         {lang === 'km'
-<<<<<<< HEAD
-                          ? `ដំណាក់កាល ${doc.trackingStep}/5`
-                          : `Stage ${doc.trackingStep}/5`}
-=======
                           ? `ដំណាក់កាល ${doc.trackingStep}/10`
                           : `Stage ${doc.trackingStep}/10`}
                       </div>
@@ -315,7 +306,6 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                           lang,
                           doc.trackingScope ?? getTrackingStage(doc.trackingStep || 1).phase
                         )}
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -377,13 +367,8 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
 
       {/* Detail Inspection Modal */}
       {detailDoc && (
-<<<<<<< HEAD
-        <div className="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-stone-200 rounded-2xl w-full max-w-xl p-6">
-=======
         <div className="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white border border-stone-200 rounded-2xl w-full max-w-xl p-6 my-8">
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
             <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-stone-200">
               <div>
                 <div className="text-xs font-mono-tabular text-[#C2410C] font-semibold">
@@ -429,41 +414,6 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                   {detailDoc.completedDate || '—'}
                 </dd>
               </div>
-<<<<<<< HEAD
-            </dl>
-
-            {/* 5-Stage Tracking Stepper */}
-            <div className="mb-5 pt-4 border-t border-stone-200">
-              <div className="text-xs font-semibold text-stone-700 mb-3">
-                {t(lang, 'trackingStep')}
-              </div>
-              <div className="space-y-2">
-                {TRACKING_STAGES.map((st) => {
-                  const done = st.step <= detailDoc.trackingStep;
-                  return (
-                    <div
-                      key={st.step}
-                      className={`flex items-center gap-3 text-xs ${
-                        done ? 'text-stone-900 font-medium' : 'text-stone-400'
-                      }`}
-                    >
-                      <span
-                        className={`w-5 h-5 rounded-full flex items-center justify-center font-mono-tabular text-[11px] shrink-0 ${
-                          done
-                            ? 'bg-[#EA580C] text-white'
-                            : 'bg-stone-100 text-stone-400 border border-stone-200'
-                        }`}
-                      >
-                        {st.step}
-                      </span>
-                      <span>{lang === 'km' ? st.km : st.en}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-=======
               {detailDoc.forwardedOutDate && (
                 <div>
                   <dt className="text-xs text-stone-500">
@@ -562,7 +512,6 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
               </div>
             )}
 
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
             {detailDoc.notes && (
               <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed">
                 <span className="font-semibold block mb-1">{t(lang, 'notes')}:</span>

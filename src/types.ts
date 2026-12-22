@@ -26,8 +26,6 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
-<<<<<<< HEAD
-=======
 export type TrackingScope = 'internal_department' | 'ministry_leadership';
 
 export type RoutingStageCode =
@@ -66,7 +64,6 @@ export interface RoutingStepLog {
   createdAt?: unknown;
 }
 
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 export interface DocumentRecord {
   id: string;
   ownerId: string;
@@ -84,9 +81,6 @@ export interface DocumentRecord {
   completedDate?: string;
   assignedTo?: string;
   notes?: string;
-<<<<<<< HEAD
-  trackingStep: number; // 1..5
-=======
   trackingStep: number; // 1..10 (1..5 internal department, 6..10 ministry leadership to Minister)
   trackingScope?: TrackingScope;
   routingStageCode?: RoutingStageCode;
@@ -96,7 +90,6 @@ export interface DocumentRecord {
   forwardedOutDate?: string;
   ministerDecisionDate?: string;
   routingRemarks?: string;
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
   createdAt?: unknown;
   updatedAt?: unknown;
 }

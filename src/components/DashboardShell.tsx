@@ -43,18 +43,11 @@ import {
   DocumentSource,
   DocumentStatus,
   Language,
-<<<<<<< HEAD
-  SystemSettings,
-  UserProfile,
-} from '../types';
-import { getRoleLabel, t } from '../i18n';
-=======
   RoutingDecision,
   SystemSettings,
   UserProfile,
 } from '../types';
 import { getRoleLabel, getTrackingStage, t } from '../i18n';
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 import { Logo } from './Logo';
 import { OverviewDashboard } from './OverviewDashboard';
 import { DocumentForm, DocumentFormPayload, DocumentModal } from './DocumentModal';
@@ -275,12 +268,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     payload: DocumentFormPayload,
     existingId?: string
   ) => {
-<<<<<<< HEAD
-    if (existingId) {
-      try {
-        await updateDoc(doc(db, 'documents', existingId), {
-          ...payload,
-=======
     const stageDef = getTrackingStage(payload.trackingStep);
     const today = new Date().toISOString().slice(0, 10);
     const routingSummary = {
@@ -310,7 +297,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           currentHolderRole: stageDef.roleKey,
           forwardedOutDate: preservedForwarded,
           ministerDecisionDate: preservedMinisterDate,
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           updatedAt: serverTimestamp(),
         });
       } catch (err) {
@@ -320,11 +306,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       try {
         await addDoc(collection(db, 'documents'), {
           ...payload,
-<<<<<<< HEAD
-=======
           ...routingSummary,
           routingDecision: payload.status === 'completed' ? 'approved' : 'pending',
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           ownerId: userProfile.uid,
           ownerEmail: userProfile.email,
           ownerName: userProfile.displayName,
@@ -363,12 +346,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const handleQuickComplete = async (targetDoc: DocumentRecord) => {
     const today = new Date().toISOString().slice(0, 10);
-<<<<<<< HEAD
-    try {
-      await updateDoc(doc(db, 'documents', targetDoc.id), {
-        status: 'completed',
-        trackingStep: 5,
-=======
     const isMinistry =
       targetDoc.trackingScope === 'ministry_leadership' ||
       (targetDoc.trackingStep ?? 1) >= 6;
@@ -389,7 +366,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               ministerDecisionDate: targetDoc.ministerDecisionDate || today,
             }
           : {}),
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         completedDate: today,
         updatedAt: serverTimestamp(),
       });
@@ -401,18 +377,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const handleAdvanceStage = async (
     targetDoc: DocumentRecord,
     nextStep: number,
-<<<<<<< HEAD
-    nextStatus: DocumentStatus
-  ) => {
-    const completedDate =
-      nextStatus === 'completed'
-        ? targetDoc.completedDate || new Date().toISOString().slice(0, 10)
-        : targetDoc.completedDate || '';
-
-    try {
-      await updateDoc(doc(db, 'documents', targetDoc.id), {
-        trackingStep: nextStep,
-=======
     nextStatus: DocumentStatus,
     routingMeta?: {
       leaderName?: string;
@@ -464,13 +428,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         forwardedOutDate,
         ministerDecisionDate,
         routingRemarks: remarks,
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         status: nextStatus,
         completedDate,
         updatedAt: serverTimestamp(),
       });
-<<<<<<< HEAD
-=======
       batch.set(doc(db, 'documents', targetDoc.id, 'routingSteps', stepId), {
         docId: targetDoc.id,
         stepNumber: stageDef.step,
@@ -487,7 +448,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         createdAt: serverTimestamp(),
       });
       await batch.commit();
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `documents/${targetDoc.id}`);
     }

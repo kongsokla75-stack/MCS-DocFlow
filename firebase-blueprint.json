@@ -130,9 +130,6 @@
           "maxLength": 1500
         },
         "trackingStep": {
-<<<<<<< HEAD
-          "type": "number"
-=======
           "type": "number",
           "description": "Sequential workflow step 1..10 (1..5 internal department, 6..10 ministry leadership to Minister)."
         },
@@ -188,7 +185,6 @@
           "type": "string",
           "maxLength": 500,
           "description": "Latest leadership endorsement note (ចំណារ)."
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         },
         "createdAt": {
           "type": "string",
@@ -216,8 +212,6 @@
         "updatedAt"
       ]
     },
-<<<<<<< HEAD
-=======
     "RoutingStepLog": {
       "title": "Document Routing Step Log",
       "description": "Immutable sequential tracking trail from internal department offices through ministry leadership up to the Minister.",
@@ -309,7 +303,6 @@
         "createdAt"
       ]
     },
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     "CustomHoliday": {
       "title": "Custom Holiday",
       "description": "Department or national holiday added to the calendar.",
@@ -485,13 +478,10 @@
       "schema": { "$ref": "#/entities/DocumentRecord" },
       "description": "Department incoming and outgoing documents."
     },
-<<<<<<< HEAD
-=======
     "/documents/{docId}/routingSteps/{stepId}": {
       "schema": { "$ref": "#/entities/RoutingStepLog" },
       "description": "Immutable sequential routing steps from department offices through ministry leadership to the Minister."
     },
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     "/customHolidays/{holidayId}": {
       "schema": { "$ref": "#/entities/CustomHoliday" },
       "description": "Custom department and national holidays."

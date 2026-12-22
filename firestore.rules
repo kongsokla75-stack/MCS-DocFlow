@@ -88,8 +88,6 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-<<<<<<< HEAD
-=======
     function isValidRoutingStageCode(code) {
       return code in [
         'dept_receive', 'dept_register', 'dept_office_chief',
@@ -103,7 +101,6 @@ service cloud.firestore {
       return decision in ['pending', 'forwarded', 'approved', 'returned', 'signed'];
     }
 
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     function isValidDocument(data) {
       return data.keys().hasAll([
           'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
@@ -114,11 +111,8 @@ service cloud.firestore {
           'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
           'flowType', 'category', 'title', 'source', 'status', 'docDate',
           'dueDate', 'completedDate', 'assignedTo', 'notes', 'trackingStep',
-<<<<<<< HEAD
-=======
           'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
           'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
@@ -136,9 +130,6 @@ service cloud.firestore {
         && (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 10 && data.completedDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('assignedTo' in data) || (data.assignedTo is string && data.assignedTo.size() <= 120))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500))
-<<<<<<< HEAD
-        && data.trackingStep is number && data.trackingStep >= 1 && data.trackingStep <= 5
-=======
         && data.trackingStep is number && data.trackingStep >= 1 && data.trackingStep <= 10
         && (!('trackingScope' in data) || data.trackingScope in ['internal_department', 'ministry_leadership'])
         && (!('routingStageCode' in data) || isValidRoutingStageCode(data.routingStageCode))
@@ -148,13 +139,10 @@ service cloud.firestore {
         && (!('forwardedOutDate' in data) || (data.forwardedOutDate is string && data.forwardedOutDate.size() <= 10 && data.forwardedOutDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('ministerDecisionDate' in data) || (data.ministerDecisionDate is string && data.ministerDecisionDate.size() <= 10 && data.ministerDecisionDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('routingRemarks' in data) || (data.routingRemarks is string && data.routingRemarks.size() <= 500))
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-<<<<<<< HEAD
-=======
     function isValidRoutingStep(data, docId) {
       return data.keys().hasAll([
           'docId', 'stepNumber', 'stageCode', 'phase', 'leaderRole',
@@ -181,7 +169,6 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     function isValidCustomHoliday(data) {
       return data.keys().hasAll(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
         && data.keys().hasOnly(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
@@ -288,14 +275,10 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'registryNumber', 'letterNumber', 'flowType', 'category', 'title',
           'source', 'status', 'docDate', 'dueDate', 'completedDate',
-<<<<<<< HEAD
-          'assignedTo', 'notes', 'trackingStep', 'updatedAt'
-=======
           'assignedTo', 'notes', 'trackingStep',
           'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
           'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',
           'updatedAt'
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         ])
         && (
           isSupervisorOrAbove() ||
@@ -308,8 +291,6 @@ service cloud.firestore {
         (existing().ownerId == request.auth.uid && !isManager()) ||
         (isManager() && existsAfter(/databases/$(database)/documents/auditLogs/$('del_' + docId)))
       );
-<<<<<<< HEAD
-=======
 
       // 2b. Immutable Routing Steps Trail (Department -> Ministry Leadership -> Minister)
       match /routingSteps/{stepId} {
@@ -340,7 +321,6 @@ service cloud.firestore {
           && incoming().createdAt == request.time;
         allow update, delete: if false;
       }
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     }
 
     // 3. Custom Holidays (Super Admin, Admin, and supervised Manager can create/delete)

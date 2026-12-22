@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-import { Language, DocumentStatus, UserRole } from './types';
-=======
 import {
   Language,
   DocumentStatus,
@@ -9,7 +6,6 @@ import {
   RoutingStageCode,
   RoutingDecision,
 } from './types';
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   km: {
@@ -259,15 +255,6 @@ export const DEFAULT_SOURCES = [
   { code: 'PROV-MCS', km: 'មន្ទីរមុខងារសាធារណៈរាជធានី-ខេត្ត', en: 'Provincial Dept. of Civil Service', category: 'provincial' as const },
 ];
 
-<<<<<<< HEAD
-export const TRACKING_STAGES = [
-  { step: 1, km: 'ទទួល / រៀបចំលិខិត', en: 'Received / Drafted' },
-  { step: 2, km: 'ចុះលេខបញ្ជីឯកសារ', en: 'Registered in Ledger' },
-  { step: 3, km: 'ដាក់ជូនថ្នាក់ដឹកនាំពិនិត្យ', en: 'Executive Review' },
-  { step: 4, km: 'ចាត់ចែងអនុវត្តតាមផ្នែក', en: 'Assigned & Processing' },
-  { step: 5, km: 'បានបញ្ចប់លិខិតជាស្ថាពរ', en: 'Completed & Filed' },
-];
-=======
 export interface TrackingStageDef {
   step: number;
   code: RoutingStageCode;
@@ -427,4 +414,3 @@ export function getTrackingScopeLabel(
   return lang === 'km' ? 'ក្នុងនាយកដ្ឋាន' : 'Internal Department';
 }
 
->>>>>>> 1b68f2b (Update document tracking schema and deploy config)
