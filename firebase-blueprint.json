@@ -130,7 +130,65 @@
           "maxLength": 1500
         },
         "trackingStep": {
+<<<<<<< HEAD
           "type": "number"
+=======
+          "type": "number",
+          "description": "Sequential workflow step 1..10 (1..5 internal department, 6..10 ministry leadership to Minister)."
+        },
+        "trackingScope": {
+          "type": "string",
+          "enum": ["internal_department", "ministry_leadership"],
+          "description": "Current workflow phase inside the department or escalated through ministry leadership."
+        },
+        "routingStageCode": {
+          "type": "string",
+          "enum": [
+            "dept_receive",
+            "dept_register",
+            "dept_office_chief",
+            "dept_deputy_director",
+            "dept_director",
+            "min_deputy_gd",
+            "min_gd",
+            "min_under_sec_state",
+            "min_sec_state",
+            "min_minister"
+          ],
+          "description": "Exact hierarchical stage code corresponding to trackingStep 1..10."
+        },
+        "currentHolderRole": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Role key currently holding or reviewing the document."
+        },
+        "currentHolderName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name or title of the current leader/officer holding the document."
+        },
+        "routingDecision": {
+          "type": "string",
+          "enum": ["pending", "forwarded", "approved", "returned", "signed"],
+          "description": "Latest routing action decision at the current stage."
+        },
+        "forwardedOutDate": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "maxLength": 10,
+          "description": "Date the document left the department to ministry leadership (YYYY-MM-DD)."
+        },
+        "ministerDecisionDate": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "maxLength": 10,
+          "description": "Date the Minister signed/decided the document (YYYY-MM-DD)."
+        },
+        "routingRemarks": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Latest leadership endorsement note (ចំណារ)."
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         },
         "createdAt": {
           "type": "string",
@@ -158,6 +216,100 @@
         "updatedAt"
       ]
     },
+<<<<<<< HEAD
+=======
+    "RoutingStepLog": {
+      "title": "Document Routing Step Log",
+      "description": "Immutable sequential tracking trail from internal department offices through ministry leadership up to the Minister.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stepNumber": {
+          "type": "number",
+          "description": "Step number 1..10 (1..5 internal department, 6..10 ministry leadership to Minister)."
+        },
+        "stageCode": {
+          "type": "string",
+          "enum": [
+            "dept_receive",
+            "dept_register",
+            "dept_office_chief",
+            "dept_deputy_director",
+            "dept_director",
+            "min_deputy_gd",
+            "min_gd",
+            "min_under_sec_state",
+            "min_sec_state",
+            "min_minister"
+          ]
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["internal_department", "ministry_leadership"]
+        },
+        "leaderRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "leaderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["pending", "forwarded", "approved", "returned", "signed"]
+        },
+        "actionDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["super_admin", "admin", "manager", "user"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "stepNumber",
+        "stageCode",
+        "phase",
+        "leaderRole",
+        "leaderName",
+        "decision",
+        "actionDate",
+        "remarks",
+        "actorId",
+        "actorName",
+        "actorRole",
+        "createdAt"
+      ]
+    },
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     "CustomHoliday": {
       "title": "Custom Holiday",
       "description": "Department or national holiday added to the calendar.",
@@ -333,6 +485,13 @@
       "schema": { "$ref": "#/entities/DocumentRecord" },
       "description": "Department incoming and outgoing documents."
     },
+<<<<<<< HEAD
+=======
+    "/documents/{docId}/routingSteps/{stepId}": {
+      "schema": { "$ref": "#/entities/RoutingStepLog" },
+      "description": "Immutable sequential routing steps from department offices through ministry leadership to the Minister."
+    },
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     "/customHolidays/{holidayId}": {
       "schema": { "$ref": "#/entities/CustomHoliday" },
       "description": "Custom department and national holidays."

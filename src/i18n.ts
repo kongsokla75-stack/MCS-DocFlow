@@ -1,4 +1,15 @@
+<<<<<<< HEAD
 import { Language, DocumentStatus, UserRole } from './types';
+=======
+import {
+  Language,
+  DocumentStatus,
+  UserRole,
+  TrackingScope,
+  RoutingStageCode,
+  RoutingDecision,
+} from './types';
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   km: {
@@ -248,6 +259,7 @@ export const DEFAULT_SOURCES = [
   { code: 'PROV-MCS', km: 'មន្ទីរមុខងារសាធារណៈរាជធានី-ខេត្ត', en: 'Provincial Dept. of Civil Service', category: 'provincial' as const },
 ];
 
+<<<<<<< HEAD
 export const TRACKING_STAGES = [
   { step: 1, km: 'ទទួល / រៀបចំលិខិត', en: 'Received / Drafted' },
   { step: 2, km: 'ចុះលេខបញ្ជីឯកសារ', en: 'Registered in Ledger' },
@@ -255,3 +267,164 @@ export const TRACKING_STAGES = [
   { step: 4, km: 'ចាត់ចែងអនុវត្តតាមផ្នែក', en: 'Assigned & Processing' },
   { step: 5, km: 'បានបញ្ចប់លិខិតជាស្ថាពរ', en: 'Completed & Filed' },
 ];
+=======
+export interface TrackingStageDef {
+  step: number;
+  code: RoutingStageCode;
+  phase: TrackingScope;
+  roleKey: string;
+  roleKm: string;
+  roleEn: string;
+  km: string;
+  en: string;
+}
+
+export const DEPARTMENT_TRACKING_STAGES: TrackingStageDef[] = [
+  {
+    step: 1,
+    code: 'dept_receive',
+    phase: 'internal_department',
+    roleKey: 'officer',
+    roleKm: 'ការិយាល័យរបៀប',
+    roleEn: 'Registry Office',
+    km: 'ទទួល / រៀបចំសេចក្តីព្រាងលិខិត',
+    en: 'Received / Drafted',
+  },
+  {
+    step: 2,
+    code: 'dept_register',
+    phase: 'internal_department',
+    roleKey: 'registry_officer',
+    roleKm: 'មន្ត្រីចុះបញ្ជី',
+    roleEn: 'Registry Officer',
+    km: 'ចុះលេខបញ្ជីឯកសារចេញ-ចូល',
+    en: 'Registered in Dept. Ledger',
+  },
+  {
+    step: 3,
+    code: 'dept_office_chief',
+    phase: 'internal_department',
+    roleKey: 'office_chief',
+    roleKm: 'ប្រធានការិយាល័យ',
+    roleEn: 'Office Chief',
+    km: 'ប្រធានការិយាល័យពិនិត្យ និងផ្តល់យោបល់',
+    en: 'Office Chief Review',
+  },
+  {
+    step: 4,
+    code: 'dept_deputy_director',
+    phase: 'internal_department',
+    roleKey: 'deputy_director',
+    roleKm: 'អនុប្រធាននាយកដ្ឋាន',
+    roleEn: 'Deputy Director',
+    km: 'អនុប្រធាននាយកដ្ឋានពិនិត្យសម្របសម្រួល',
+    en: 'Deputy Director Review',
+  },
+  {
+    step: 5,
+    code: 'dept_director',
+    phase: 'internal_department',
+    roleKey: 'department_director',
+    roleKm: 'ប្រធាននាយកដ្ឋាន',
+    roleEn: 'Department Director',
+    km: 'ប្រធាននាយកដ្ឋានពិនិត្យ និងឯកភាព',
+    en: 'Director Approval',
+  },
+];
+
+export const MINISTRY_TRACKING_STAGES: TrackingStageDef[] = [
+  {
+    step: 6,
+    code: 'min_deputy_gd',
+    phase: 'ministry_leadership',
+    roleKey: 'deputy_dg',
+    roleKm: 'អគ្គនាយករង',
+    roleEn: 'Deputy Director General',
+    km: 'អគ្គនាយករងពិនិត្យបច្ចេកទេស/រដ្ឋបាល',
+    en: 'Deputy Director General',
+  },
+  {
+    step: 7,
+    code: 'min_gd',
+    phase: 'ministry_leadership',
+    roleKey: 'director_general',
+    roleKm: 'អគ្គនាយក',
+    roleEn: 'Director General',
+    km: 'អគ្គនាយកឯកភាពកម្រិតអគ្គនាយកដ្ឋាន',
+    en: 'Director General Approval',
+  },
+  {
+    step: 8,
+    code: 'min_under_sec_state',
+    phase: 'ministry_leadership',
+    roleKey: 'under_secretary_state',
+    roleKm: 'អនុរដ្ឋលេខាធិការ',
+    roleEn: 'Under-Secretary of State',
+    km: 'អនុរដ្ឋលេខាធិការពិនិត្យ និងគាំទ្រ',
+    en: 'Under-Secretary of State',
+  },
+  {
+    step: 9,
+    code: 'min_sec_state',
+    phase: 'ministry_leadership',
+    roleKey: 'secretary_state',
+    roleKm: 'រដ្ឋលេខាធិការ',
+    roleEn: 'Secretary of State',
+    km: 'រដ្ឋលេខាធិការពិនិត្យសម្រេចបឋម',
+    en: 'Secretary of State',
+  },
+  {
+    step: 10,
+    code: 'min_minister',
+    phase: 'ministry_leadership',
+    roleKey: 'minister',
+    roleKm: 'ឯកឧត្តមរដ្ឋមន្ត្រី',
+    roleEn: 'Minister',
+    km: 'ឯកឧត្តមរដ្ឋមន្ត្រីចុះហត្ថលេខាសម្រេចចុងក្រោយ',
+    en: 'Minister Final Signature',
+  },
+];
+
+export const TRACKING_STAGES: TrackingStageDef[] = [
+  ...DEPARTMENT_TRACKING_STAGES,
+  ...MINISTRY_TRACKING_STAGES,
+];
+
+export const ROUTING_DECISIONS: {
+  value: RoutingDecision;
+  km: string;
+  en: string;
+}[] = [
+  { value: 'pending', km: 'កំពុងរង់ចាំ', en: 'Pending' },
+  { value: 'forwarded', km: 'បានបញ្ជូនបន្ត', en: 'Forwarded' },
+  { value: 'approved', km: 'បានឯកភាព', en: 'Approved' },
+  { value: 'returned', km: 'បញ្ជូនត្រឡប់កែតម្រូវ', en: 'Returned' },
+  { value: 'signed', km: 'បានចុះហត្ថលេខា', en: 'Signed' },
+];
+
+export function getTrackingStage(step: number): TrackingStageDef {
+  const clamped = Math.min(10, Math.max(1, Math.round(step || 1)));
+  return TRACKING_STAGES[clamped - 1];
+}
+
+export function getRoutingDecisionLabel(
+  lang: Language,
+  decision: RoutingDecision
+): string {
+  const found = ROUTING_DECISIONS.find((d) => d.value === decision);
+  return found ? (lang === 'km' ? found.km : found.en) : decision;
+}
+
+export function getTrackingScopeLabel(
+  lang: Language,
+  scope?: TrackingScope
+): string {
+  if (scope === 'ministry_leadership') {
+    return lang === 'km'
+      ? 'ឆ្លងថ្នាក់ដឹកនាំក្រសួង'
+      : 'Ministry Leadership';
+  }
+  return lang === 'km' ? 'ក្នុងនាយកដ្ឋាន' : 'Internal Department';
+}
+
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)

@@ -20,8 +20,16 @@ import {
 } from '../types';
 import {
   DOCUMENT_CATEGORIES,
+<<<<<<< HEAD
   TRACKING_STAGES,
   getStatusLabel,
+=======
+  DEPARTMENT_TRACKING_STAGES,
+  MINISTRY_TRACKING_STAGES,
+  getStatusLabel,
+  getTrackingScopeLabel,
+  getTrackingStage,
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
   t,
 } from '../i18n';
 
@@ -295,8 +303,19 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                       </span>
                       <div className="text-[11px] text-stone-400 font-mono-tabular">
                         {lang === 'km'
+<<<<<<< HEAD
                           ? `ដំណាក់កាល ${doc.trackingStep}/5`
                           : `Stage ${doc.trackingStep}/5`}
+=======
+                          ? `ដំណាក់កាល ${doc.trackingStep}/10`
+                          : `Stage ${doc.trackingStep}/10`}
+                      </div>
+                      <div className="text-[10px] text-[#9A3412]/80 truncate max-w-[140px]">
+                        {getTrackingScopeLabel(
+                          lang,
+                          doc.trackingScope ?? getTrackingStage(doc.trackingStep || 1).phase
+                        )}
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -358,8 +377,13 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
 
       {/* Detail Inspection Modal */}
       {detailDoc && (
+<<<<<<< HEAD
         <div className="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-stone-200 rounded-2xl w-full max-w-xl p-6">
+=======
+        <div className="fixed inset-0 z-50 bg-stone-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-stone-200 rounded-2xl w-full max-w-xl p-6 my-8">
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
             <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-stone-200">
               <div>
                 <div className="text-xs font-mono-tabular text-[#C2410C] font-semibold">
@@ -405,6 +429,7 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                   {detailDoc.completedDate || '—'}
                 </dd>
               </div>
+<<<<<<< HEAD
             </dl>
 
             {/* 5-Stage Tracking Stepper */}
@@ -438,6 +463,106 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
               </div>
             </div>
 
+=======
+              {detailDoc.forwardedOutDate && (
+                <div>
+                  <dt className="text-xs text-stone-500">
+                    {lang === 'km' ? 'ថ្ងៃចេញពីនាយកដ្ឋាន' : 'Forwarded Out Date'}
+                  </dt>
+                  <dd className="font-mono-tabular text-stone-900 mt-0.5">
+                    {detailDoc.forwardedOutDate}
+                  </dd>
+                </div>
+              )}
+              {detailDoc.ministerDecisionDate && (
+                <div>
+                  <dt className="text-xs text-stone-500">
+                    {lang === 'km' ? 'ថ្ងៃរដ្ឋមន្ត្រីចុះហត្ថលេខា' : 'Minister Signature Date'}
+                  </dt>
+                  <dd className="font-mono-tabular text-emerald-700 font-semibold mt-0.5">
+                    {detailDoc.ministerDecisionDate}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {/* 10-Stage 2-Phase Tracking Stepper */}
+            <div className="mb-5 pt-4 border-t border-stone-200 space-y-4">
+              <div>
+                <div className="text-xs font-semibold text-stone-700 mb-2">
+                  {lang === 'km'
+                    ? 'ដំណាក់កាលទី១៖ ក្នុងនាយកដ្ឋាន (១–៥)'
+                    : 'Phase 1: Internal Department (1–5)'}
+                </div>
+                <div className="space-y-1.5">
+                  {DEPARTMENT_TRACKING_STAGES.map((st) => {
+                    const done = st.step <= detailDoc.trackingStep;
+                    return (
+                      <div
+                        key={st.code}
+                        className={`flex items-center gap-3 text-xs ${
+                          done ? 'text-stone-900 font-medium' : 'text-stone-400'
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center font-mono-tabular text-[11px] shrink-0 ${
+                            done
+                              ? 'bg-[#EA580C] text-white'
+                              : 'bg-stone-100 text-stone-400 border border-stone-200'
+                          }`}
+                        >
+                          {st.step}
+                        </span>
+                        <span>{lang === 'km' ? st.km : st.en}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-semibold text-stone-700 mb-2">
+                  {lang === 'km'
+                    ? 'ដំណាក់កាលទី២៖ ឆ្លងថ្នាក់ដឹកនាំក្រសួង រហូតដល់រដ្ឋមន្ត្រី (៦–១០)'
+                    : 'Phase 2: Ministry Leadership to Minister (6–10)'}
+                </div>
+                <div className="space-y-1.5">
+                  {MINISTRY_TRACKING_STAGES.map((st) => {
+                    const done = st.step <= detailDoc.trackingStep;
+                    return (
+                      <div
+                        key={st.code}
+                        className={`flex items-center gap-3 text-xs ${
+                          done ? 'text-stone-900 font-medium' : 'text-stone-400'
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center font-mono-tabular text-[11px] shrink-0 ${
+                            done
+                              ? 'bg-[#9A3412] text-white'
+                              : 'bg-stone-100 text-stone-400 border border-stone-200'
+                          }`}
+                        >
+                          {st.step}
+                        </span>
+                        <span>{lang === 'km' ? st.km : st.en}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {detailDoc.routingRemarks && (
+              <div className="p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/70 text-xs text-stone-700 leading-relaxed mb-3">
+                <span className="font-semibold block mb-1 text-[#9A3412]">
+                  {lang === 'km' ? 'ចំណារថ្នាក់ដឹកនាំ៖' : 'Leadership Remarks:'}
+                </span>
+                {detailDoc.routingRemarks}
+              </div>
+            )}
+
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
             {detailDoc.notes && (
               <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed">
                 <span className="font-semibold block mb-1">{t(lang, 'notes')}:</span>

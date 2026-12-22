@@ -43,10 +43,18 @@ import {
   DocumentSource,
   DocumentStatus,
   Language,
+<<<<<<< HEAD
   SystemSettings,
   UserProfile,
 } from '../types';
 import { getRoleLabel, t } from '../i18n';
+=======
+  RoutingDecision,
+  SystemSettings,
+  UserProfile,
+} from '../types';
+import { getRoleLabel, getTrackingStage, t } from '../i18n';
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 import { Logo } from './Logo';
 import { OverviewDashboard } from './OverviewDashboard';
 import { DocumentForm, DocumentFormPayload, DocumentModal } from './DocumentModal';
@@ -267,10 +275,42 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     payload: DocumentFormPayload,
     existingId?: string
   ) => {
+<<<<<<< HEAD
     if (existingId) {
       try {
         await updateDoc(doc(db, 'documents', existingId), {
           ...payload,
+=======
+    const stageDef = getTrackingStage(payload.trackingStep);
+    const today = new Date().toISOString().slice(0, 10);
+    const routingSummary = {
+      trackingScope: stageDef.phase,
+      routingStageCode: stageDef.code,
+      currentHolderRole: stageDef.roleKey,
+      ...(stageDef.step >= 6 ? { forwardedOutDate: today } : {}),
+      ...(stageDef.step === 10
+        ? { ministerDecisionDate: payload.completedDate || today }
+        : {}),
+    };
+
+    if (existingId) {
+      const existingDoc = documents.find((d) => d.id === existingId);
+      const preservedForwarded =
+        existingDoc?.forwardedOutDate ||
+        (stageDef.step >= 6 ? today : '');
+      const preservedMinisterDate =
+        existingDoc?.ministerDecisionDate ||
+        (stageDef.step === 10 ? payload.completedDate || today : '');
+
+      try {
+        await updateDoc(doc(db, 'documents', existingId), {
+          ...payload,
+          trackingScope: stageDef.phase,
+          routingStageCode: stageDef.code,
+          currentHolderRole: stageDef.roleKey,
+          forwardedOutDate: preservedForwarded,
+          ministerDecisionDate: preservedMinisterDate,
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           updatedAt: serverTimestamp(),
         });
       } catch (err) {
@@ -280,6 +320,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       try {
         await addDoc(collection(db, 'documents'), {
           ...payload,
+<<<<<<< HEAD
+=======
+          ...routingSummary,
+          routingDecision: payload.status === 'completed' ? 'approved' : 'pending',
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           ownerId: userProfile.uid,
           ownerEmail: userProfile.email,
           ownerName: userProfile.displayName,
@@ -318,10 +363,33 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const handleQuickComplete = async (targetDoc: DocumentRecord) => {
     const today = new Date().toISOString().slice(0, 10);
+<<<<<<< HEAD
     try {
       await updateDoc(doc(db, 'documents', targetDoc.id), {
         status: 'completed',
         trackingStep: 5,
+=======
+    const isMinistry =
+      targetDoc.trackingScope === 'ministry_leadership' ||
+      (targetDoc.trackingStep ?? 1) >= 6;
+    const finalStep = isMinistry ? 10 : 5;
+    const stageDef = getTrackingStage(finalStep);
+
+    try {
+      await updateDoc(doc(db, 'documents', targetDoc.id), {
+        status: 'completed',
+        trackingStep: finalStep,
+        trackingScope: stageDef.phase,
+        routingStageCode: stageDef.code,
+        currentHolderRole: stageDef.roleKey,
+        routingDecision: isMinistry ? 'signed' : 'approved',
+        ...(isMinistry
+          ? {
+              forwardedOutDate: targetDoc.forwardedOutDate || today,
+              ministerDecisionDate: targetDoc.ministerDecisionDate || today,
+            }
+          : {}),
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         completedDate: today,
         updatedAt: serverTimestamp(),
       });
@@ -333,6 +401,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const handleAdvanceStage = async (
     targetDoc: DocumentRecord,
     nextStep: number,
+<<<<<<< HEAD
     nextStatus: DocumentStatus
   ) => {
     const completedDate =
@@ -343,10 +412,82 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     try {
       await updateDoc(doc(db, 'documents', targetDoc.id), {
         trackingStep: nextStep,
+=======
+    nextStatus: DocumentStatus,
+    routingMeta?: {
+      leaderName?: string;
+      decision?: RoutingDecision;
+      actionDate?: string;
+      remarks?: string;
+    }
+  ) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const stageDef = getTrackingStage(nextStep);
+    const actionDate =
+      routingMeta?.actionDate && /^\d{4}-\d{2}-\d{2}$/.test(routingMeta.actionDate)
+        ? routingMeta.actionDate
+        : today;
+    const decision: RoutingDecision =
+      routingMeta?.decision ||
+      (stageDef.step === 10
+        ? 'signed'
+        : stageDef.step === 5 && nextStatus === 'completed'
+        ? 'approved'
+        : 'forwarded');
+    const leaderName = (routingMeta?.leaderName || '').trim().slice(0, 120);
+    const remarks = (routingMeta?.remarks || '').trim().slice(0, 500);
+
+    const completedDate =
+      nextStatus === 'completed'
+        ? targetDoc.completedDate || actionDate
+        : targetDoc.completedDate || '';
+    const forwardedOutDate =
+      stageDef.step >= 6
+        ? targetDoc.forwardedOutDate || actionDate
+        : targetDoc.forwardedOutDate || '';
+    const ministerDecisionDate =
+      stageDef.step === 10 && (decision === 'signed' || decision === 'approved')
+        ? targetDoc.ministerDecisionDate || actionDate
+        : targetDoc.ministerDecisionDate || '';
+
+    const stepId = `step_${Date.now()}_${stageDef.step}`;
+
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'documents', targetDoc.id), {
+        trackingStep: stageDef.step,
+        trackingScope: stageDef.phase,
+        routingStageCode: stageDef.code,
+        currentHolderRole: stageDef.roleKey,
+        currentHolderName: leaderName,
+        routingDecision: decision,
+        forwardedOutDate,
+        ministerDecisionDate,
+        routingRemarks: remarks,
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         status: nextStatus,
         completedDate,
         updatedAt: serverTimestamp(),
       });
+<<<<<<< HEAD
+=======
+      batch.set(doc(db, 'documents', targetDoc.id, 'routingSteps', stepId), {
+        docId: targetDoc.id,
+        stepNumber: stageDef.step,
+        stageCode: stageDef.code,
+        phase: stageDef.phase,
+        leaderRole: stageDef.roleKey,
+        leaderName,
+        decision,
+        actionDate,
+        remarks,
+        actorId: userProfile.uid,
+        actorName: (userProfile.displayName || userProfile.email || '').slice(0, 120),
+        actorRole: userProfile.role,
+        createdAt: serverTimestamp(),
+      });
+      await batch.commit();
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `documents/${targetDoc.id}`);
     }

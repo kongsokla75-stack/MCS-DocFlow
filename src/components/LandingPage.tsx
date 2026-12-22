@@ -13,7 +13,15 @@ import {
   Layers,
 } from 'lucide-react';
 import { Language } from '../types';
+<<<<<<< HEAD
 import { t, TRACKING_STAGES } from '../i18n';
+=======
+import {
+  t,
+  DEPARTMENT_TRACKING_STAGES,
+  MINISTRY_TRACKING_STAGES,
+} from '../i18n';
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 import { Logo } from './Logo';
 import {
   getMonthlyWeeklyBreakdown,
@@ -348,13 +356,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
+<<<<<<< HEAD
         {/* 5-Stage Ministry Workflow Pipeline Section */}
+=======
+        {/* 10-Stage Two-Phase Ministry Workflow Pipeline Section */}
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         <section id="workflow" className="bg-white border-t border-stone-200/80 py-14 lg:py-18">
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10">
               <div className="max-w-2xl">
                 <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight mb-3">
                   {lang === 'km'
+<<<<<<< HEAD
                     ? 'លំហូរការងារឯកសារ ៥ ដំណាក់កាលក្នុងនាយកដ្ឋាន'
                     : 'Five-Stage Department Document Lifecycle'}
                 </h2>
@@ -362,6 +375,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {lang === 'km'
                     ? 'រាល់លិខិតចូល និងលិខិតចេញត្រូវបានកត់ត្រា និងតាមដានតាមដំណាក់កាលច្បាស់លាស់ រហូតដល់បញ្ចប់លិខិត និងបង្ហាញក្នុងរបាយការណ៍ប្រចាំសប្តាហ៍នេះ។'
                     : 'Every incoming and outgoing letter progresses through five auditable stages from initial registration to completion.'}
+=======
+                    ? 'លំហូរការងារឯកសារ ក្នុងនាយកដ្ឋាន និងឆ្លងថ្នាក់ដឹកនាំក្រសួង'
+                    : 'Department & Ministry Leadership Document Lifecycle'}
+                </h2>
+                <p className="text-stone-600 text-base leading-relaxed">
+                  {lang === 'km'
+                    ? 'រាល់លិខិតត្រូវបានតាមដានតាមលំដាប់ ១០ ជំហាន៖ ៥ ជំហានក្នុងនាយកដ្ឋាន និង ៥ ជំហានឆ្លងថ្នាក់ដឹកនាំក្រសួង រហូតដល់ឯកឧត្តមរដ្ឋមន្ត្រីចុះហត្ថលេខាសម្រេច។'
+                    : 'Every document follows ten ordered steps: five inside the department and five through ministry leadership up to the Minister.'}
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
                 </p>
               </div>
               <div className="text-xs font-medium text-[#9A3412] font-mono-tabular">
@@ -371,6 +393,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
+<<<<<<< HEAD
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {TRACKING_STAGES.map((stage) => (
                 <div
@@ -393,6 +416,70 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
               ))}
+=======
+            <div className="space-y-8">
+              <div>
+                <h3 className="text-sm font-bold text-[#9A3412] mb-3">
+                  {lang === 'km'
+                    ? 'ដំណាក់កាលទី១៖ ក្នុងនាយកដ្ឋាន (ជំហាន ១–៥)'
+                    : 'Phase 1: Internal Department (Steps 1–5)'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {DEPARTMENT_TRACKING_STAGES.map((stage) => (
+                    <div
+                      key={stage.code}
+                      className="bg-[#FAF8F6] border border-stone-200 rounded-2xl p-5 flex flex-col justify-between hover:border-[#EA580C]/50 transition-colors"
+                    >
+                      <div>
+                        <div className="w-8 h-8 rounded-lg bg-[#EA580C] text-white font-mono-tabular font-bold text-sm flex items-center justify-center mb-4">
+                          {stage.step}
+                        </div>
+                        <h4 className="text-sm font-bold text-stone-900 mb-1.5">
+                          {lang === 'km' ? stage.km : stage.en}
+                        </h4>
+                        <p className="text-xs text-stone-500">
+                          {lang === 'km' ? stage.roleKm : stage.roleEn}
+                        </p>
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-stone-200/70 text-[11px] font-medium text-[#9A3412]">
+                        {lang === 'km' ? `ជំហានទី ${stage.step}` : `Step ${stage.step} of 10`}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-bold text-stone-800 mb-3">
+                  {lang === 'km'
+                    ? 'ដំណាក់កាលទី២៖ ចេញពីនាយកដ្ឋាន ឆ្លងថ្នាក់ដឹកនាំក្រសួង រហូតដល់រដ្ឋមន្ត្រី (ជំហាន ៦–១០)'
+                    : 'Phase 2: Ministry Leadership Escalation to Minister (Steps 6–10)'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {MINISTRY_TRACKING_STAGES.map((stage) => (
+                    <div
+                      key={stage.code}
+                      className="bg-orange-50/40 border border-orange-200/70 rounded-2xl p-5 flex flex-col justify-between hover:border-[#9A3412]/50 transition-colors"
+                    >
+                      <div>
+                        <div className="w-8 h-8 rounded-lg bg-[#9A3412] text-white font-mono-tabular font-bold text-sm flex items-center justify-center mb-4">
+                          {stage.step}
+                        </div>
+                        <h4 className="text-sm font-bold text-stone-900 mb-1.5">
+                          {lang === 'km' ? stage.km : stage.en}
+                        </h4>
+                        <p className="text-xs text-stone-600">
+                          {lang === 'km' ? stage.roleKm : stage.roleEn}
+                        </p>
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-orange-200/60 text-[11px] font-medium text-[#7C2D12]">
+                        {lang === 'km' ? `ជំហានទី ${stage.step}` : `Step ${stage.step} of 10`}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
             </div>
           </div>
         </section>

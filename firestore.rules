@@ -88,6 +88,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+<<<<<<< HEAD
+=======
+    function isValidRoutingStageCode(code) {
+      return code in [
+        'dept_receive', 'dept_register', 'dept_office_chief',
+        'dept_deputy_director', 'dept_director',
+        'min_deputy_gd', 'min_gd', 'min_under_sec_state',
+        'min_sec_state', 'min_minister'
+      ];
+    }
+
+    function isValidRoutingDecision(decision) {
+      return decision in ['pending', 'forwarded', 'approved', 'returned', 'signed'];
+    }
+
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     function isValidDocument(data) {
       return data.keys().hasAll([
           'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
@@ -98,6 +114,11 @@ service cloud.firestore {
           'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
           'flowType', 'category', 'title', 'source', 'status', 'docDate',
           'dueDate', 'completedDate', 'assignedTo', 'notes', 'trackingStep',
+<<<<<<< HEAD
+=======
+          'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
+          'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
@@ -115,11 +136,52 @@ service cloud.firestore {
         && (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 10 && data.completedDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('assignedTo' in data) || (data.assignedTo is string && data.assignedTo.size() <= 120))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500))
+<<<<<<< HEAD
         && data.trackingStep is number && data.trackingStep >= 1 && data.trackingStep <= 5
+=======
+        && data.trackingStep is number && data.trackingStep >= 1 && data.trackingStep <= 10
+        && (!('trackingScope' in data) || data.trackingScope in ['internal_department', 'ministry_leadership'])
+        && (!('routingStageCode' in data) || isValidRoutingStageCode(data.routingStageCode))
+        && (!('currentHolderRole' in data) || (data.currentHolderRole is string && data.currentHolderRole.size() <= 64))
+        && (!('currentHolderName' in data) || (data.currentHolderName is string && data.currentHolderName.size() <= 120))
+        && (!('routingDecision' in data) || isValidRoutingDecision(data.routingDecision))
+        && (!('forwardedOutDate' in data) || (data.forwardedOutDate is string && data.forwardedOutDate.size() <= 10 && data.forwardedOutDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
+        && (!('ministerDecisionDate' in data) || (data.ministerDecisionDate is string && data.ministerDecisionDate.size() <= 10 && data.ministerDecisionDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
+        && (!('routingRemarks' in data) || (data.routingRemarks is string && data.routingRemarks.size() <= 500))
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+<<<<<<< HEAD
+=======
+    function isValidRoutingStep(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'stepNumber', 'stageCode', 'phase', 'leaderRole',
+          'leaderName', 'decision', 'actionDate', 'remarks',
+          'actorId', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'stepNumber', 'stageCode', 'phase', 'leaderRole',
+          'leaderName', 'decision', 'actionDate', 'remarks',
+          'actorId', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && isValidId(data.docId) && data.docId == docId
+        && data.stepNumber is number && data.stepNumber >= 1 && data.stepNumber <= 10
+        && isValidRoutingStageCode(data.stageCode)
+        && data.phase in ['internal_department', 'ministry_leadership']
+        && data.leaderRole is string && data.leaderRole.size() >= 1 && data.leaderRole.size() <= 64
+        && data.leaderName is string && data.leaderName.size() <= 120
+        && isValidRoutingDecision(data.decision)
+        && data.actionDate is string && data.actionDate.size() == 10 && data.actionDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.remarks is string && data.remarks.size() <= 500
+        && isValidId(data.actorId)
+        && data.actorName is string && data.actorName.size() <= 120
+        && data.actorRole in ['super_admin', 'admin', 'manager', 'user']
+        && data.createdAt is timestamp;
+    }
+
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     function isValidCustomHoliday(data) {
       return data.keys().hasAll(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
         && data.keys().hasOnly(['date', 'nameKm', 'nameEn', 'type', 'ownerId', 'createdAt'])
@@ -226,7 +288,14 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'registryNumber', 'letterNumber', 'flowType', 'category', 'title',
           'source', 'status', 'docDate', 'dueDate', 'completedDate',
+<<<<<<< HEAD
           'assignedTo', 'notes', 'trackingStep', 'updatedAt'
+=======
+          'assignedTo', 'notes', 'trackingStep',
+          'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
+          'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',
+          'updatedAt'
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         ])
         && (
           isSupervisorOrAbove() ||
@@ -239,6 +308,39 @@ service cloud.firestore {
         (existing().ownerId == request.auth.uid && !isManager()) ||
         (isManager() && existsAfter(/databases/$(database)/documents/auditLogs/$('del_' + docId)))
       );
+<<<<<<< HEAD
+=======
+
+      // 2b. Immutable Routing Steps Trail (Department -> Ministry Leadership -> Minister)
+      match /routingSteps/{stepId} {
+        allow get: if isValidId(docId) && isValidId(stepId) && isSignedIn()
+          && exists(/databases/$(database)/documents/documents/$(docId))
+          && (
+            get(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid ||
+            isSupervisorOrAbove()
+          );
+        allow list: if isSignedIn()
+          && exists(/databases/$(database)/documents/documents/$(docId))
+          && (
+            get(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid ||
+            isSupervisorOrAbove()
+          );
+        allow create: if isValidId(docId) && isValidId(stepId) && isSignedIn() && userIsActive()
+          && exists(/databases/$(database)/documents/documents/$(docId))
+          && (
+            get(/databases/$(database)/documents/documents/$(docId)).data.status != 'archived' ||
+            isAdminOrSuperAdmin()
+          )
+          && (
+            get(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid ||
+            isSupervisorOrAbove()
+          )
+          && isValidRoutingStep(incoming(), docId)
+          && incoming().actorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
     }
 
     // 3. Custom Holidays (Super Admin, Admin, and supervised Manager can create/delete)

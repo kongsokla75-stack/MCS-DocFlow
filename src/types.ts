@@ -26,6 +26,47 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
+<<<<<<< HEAD
+=======
+export type TrackingScope = 'internal_department' | 'ministry_leadership';
+
+export type RoutingStageCode =
+  | 'dept_receive'
+  | 'dept_register'
+  | 'dept_office_chief'
+  | 'dept_deputy_director'
+  | 'dept_director'
+  | 'min_deputy_gd'
+  | 'min_gd'
+  | 'min_under_sec_state'
+  | 'min_sec_state'
+  | 'min_minister';
+
+export type RoutingDecision =
+  | 'pending'
+  | 'forwarded'
+  | 'approved'
+  | 'returned'
+  | 'signed';
+
+export interface RoutingStepLog {
+  id: string;
+  docId: string;
+  stepNumber: number; // 1..10
+  stageCode: RoutingStageCode;
+  phase: TrackingScope;
+  leaderRole: string;
+  leaderName: string;
+  decision: RoutingDecision;
+  actionDate: string; // YYYY-MM-DD
+  remarks: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole;
+  createdAt?: unknown;
+}
+
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
 export interface DocumentRecord {
   id: string;
   ownerId: string;
@@ -43,7 +84,19 @@ export interface DocumentRecord {
   completedDate?: string;
   assignedTo?: string;
   notes?: string;
+<<<<<<< HEAD
   trackingStep: number; // 1..5
+=======
+  trackingStep: number; // 1..10 (1..5 internal department, 6..10 ministry leadership to Minister)
+  trackingScope?: TrackingScope;
+  routingStageCode?: RoutingStageCode;
+  currentHolderRole?: string;
+  currentHolderName?: string;
+  routingDecision?: RoutingDecision;
+  forwardedOutDate?: string;
+  ministerDecisionDate?: string;
+  routingRemarks?: string;
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
   createdAt?: unknown;
   updatedAt?: unknown;
 }

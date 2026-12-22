@@ -10,7 +10,12 @@ import {
 import {
   DOCUMENT_CATEGORIES,
   DEFAULT_SOURCES,
+<<<<<<< HEAD
   TRACKING_STAGES,
+=======
+  DEPARTMENT_TRACKING_STAGES,
+  MINISTRY_TRACKING_STAGES,
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
   t,
   getStatusLabel,
 } from '../i18n';
@@ -111,9 +116,15 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
     setStatus(nextStatus);
     if (nextStatus === 'received') setTrackingStep(1);
     if (nextStatus === 'processing') setTrackingStep(Math.max(2, trackingStep));
+<<<<<<< HEAD
     if (nextStatus === 'reviewing') setTrackingStep(3);
     if (nextStatus === 'completed' || nextStatus === 'archived') {
       setTrackingStep(5);
+=======
+    if (nextStatus === 'reviewing') setTrackingStep(Math.max(3, trackingStep));
+    if (nextStatus === 'completed' || nextStatus === 'archived') {
+      setTrackingStep(trackingStep >= 6 ? 10 : Math.max(5, trackingStep));
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
       if (!completedDate) {
         setCompletedDate(todayIso);
       }
@@ -153,7 +164,11 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
           completedDate: completedDate || '',
           assignedTo: assignedTo.trim().slice(0, 120),
           notes: notes.trim().slice(0, 1500),
+<<<<<<< HEAD
           trackingStep: Math.min(5, Math.max(1, Number(trackingStep) || 1)),
+=======
+          trackingStep: Math.min(10, Math.max(1, Number(trackingStep) || 1)),
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
         },
         initialDoc?.id
       );
@@ -376,11 +391,40 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
             onChange={(e) => setTrackingStep(Number(e.target.value))}
             className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
           >
+<<<<<<< HEAD
             {TRACKING_STAGES.map((st) => (
               <option key={st.step} value={st.step}>
                 {st.step}. {lang === 'km' ? st.km : st.en}
               </option>
             ))}
+=======
+            <optgroup
+              label={
+                lang === 'km'
+                  ? 'ក្នុងនាយកដ្ឋាន (១–៥)'
+                  : 'Internal Department (1–5)'
+              }
+            >
+              {DEPARTMENT_TRACKING_STAGES.map((st) => (
+                <option key={st.code} value={st.step}>
+                  {st.step}. {lang === 'km' ? st.km : st.en}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup
+              label={
+                lang === 'km'
+                  ? 'ឆ្លងថ្នាក់ដឹកនាំក្រសួង រហូតដល់រដ្ឋមន្ត្រី (៦–១០)'
+                  : 'Ministry Leadership to Minister (6–10)'
+              }
+            >
+              {MINISTRY_TRACKING_STAGES.map((st) => (
+                <option key={st.code} value={st.step}>
+                  {st.step}. {lang === 'km' ? st.km : st.en}
+                </option>
+              ))}
+            </optgroup>
+>>>>>>> 1b68f2b (Update document tracking schema and deploy config)
           </select>
         </div>
       </div>
