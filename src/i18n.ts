@@ -237,6 +237,7 @@ export function getRoleLabel(lang: Language, role: UserRole): string {
 export const DOCUMENT_CATEGORIES = [
   { value: 'official_letter', km: 'លិខិតរដ្ឋបាល', en: 'Official Letter' },
   { value: 'operational_letter', km: 'លិខិតមុខការ', en: 'Operational / Work Letter' },
+  { value: 'notification_letter', km: 'លិខិតជូនជ្រាប', en: 'Notification Letter' },
   { value: 'decision', km: 'សេចក្តីសម្រេច', en: 'Decision' },
   { value: 'prakas', km: 'ប្រកាស', en: 'Prakas / Proclamation' },
   { value: 'circular', km: 'សារាចរណែនាំ', en: 'Circular' },
