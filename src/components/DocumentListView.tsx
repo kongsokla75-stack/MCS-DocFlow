@@ -286,8 +286,14 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
                         {doc.assignedTo ? ` · ${doc.assignedTo}` : ''}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-stone-700 max-w-[180px] truncate" title={doc.source}>
-                      {doc.source}
+                    <td className="py-3 px-4 text-xs text-stone-700 max-w-[180px]" title={doc.source}>
+                      <div className="truncate">{doc.source}</div>
+                      {doc.sourceDocDate && (
+                        <div className="font-mono-tabular text-[11px] text-stone-400 mt-0.5">
+                          {lang === 'km' ? 'ចុះថ្ងៃទី ' : ''}
+                          {doc.sourceDocDate}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono-tabular text-xs text-stone-600 whitespace-nowrap">
                       {doc.docDate}
@@ -407,6 +413,12 @@ export const DocumentListView: React.FC<DocumentListViewProps> = ({
               <div>
                 <dt className="text-xs text-stone-500">{t(lang, 'docDate')}</dt>
                 <dd className="font-mono-tabular text-stone-900 mt-0.5">{detailDoc.docDate}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-stone-500">{t(lang, 'sourceDocDate')}</dt>
+                <dd className="font-mono-tabular text-stone-900 mt-0.5">
+                  {detailDoc.sourceDocDate || '—'}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-stone-500">{t(lang, 'completedDate')}</dt>

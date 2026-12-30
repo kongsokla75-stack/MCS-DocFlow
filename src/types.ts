@@ -77,6 +77,7 @@ export interface DocumentRecord {
   source: string;
   status: DocumentStatus;
   docDate: string; // YYYY-MM-DD
+  sourceDocDate?: string; // YYYY-MM-DD (issue date on source letter)
   dueDate?: string;
   completedDate?: string;
   assignedTo?: string;

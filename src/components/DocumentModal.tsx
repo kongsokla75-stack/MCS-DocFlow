@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Save, FileText } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X, Save, FileText, ChevronDown, Plus, Check } from 'lucide-react';
 import {
   DocumentFlowType,
   DocumentRecord,
@@ -25,6 +25,7 @@ export interface DocumentFormPayload {
   source: string;
   status: DocumentStatus;
   docDate: string;
+  sourceDocDate: string;
   dueDate: string;
   completedDate: string;
   assignedTo: string;
@@ -32,11 +33,21 @@ export interface DocumentFormPayload {
   trackingStep: number;
 }
 
+export interface NewSourcePayload {
+  nameKm: string;
+  nameEn: string;
+  code: string;
+  category: 'ministry' | 'department' | 'provincial' | 'external';
+}
+
 interface DocumentFormProps {
   lang: Language;
   initialDoc?: DocumentRecord | null;
   suggestedRegistryNumber: string;
   customSources: DocumentSource[];
+  existingSources?: string[];
+  canCreateSource?: boolean;
+  onAddSource?: (payload: NewSourcePayload) => Promise<void>;
   defaultFlowType?: DocumentFlowType;
   defaultDocDate?: string;
   onSave: (payload: DocumentFormPayload, existingId?: string) => Promise<void>;
@@ -49,6 +60,9 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
   initialDoc,
   suggestedRegistryNumber,
   customSources,
+  existingSources = [],
+  canCreateSource = false,
+  onAddSource,
   defaultFlowType = 'incoming',
   defaultDocDate,
   onSave,
@@ -76,6 +90,9 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
     initialDoc?.status ?? 'received'
   );
   const [docDate, setDocDate] = useState(initialDoc?.docDate ?? todayIso);
+  const [sourceDocDate, setSourceDocDate] = useState(
+    initialDoc?.sourceDocDate ?? ''
+  );
   const [dueDate, setDueDate] = useState(initialDoc?.dueDate ?? '');
   const [completedDate, setCompletedDate] = useState(
     initialDoc?.completedDate ?? ''
@@ -88,6 +105,19 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Interactive source selector + quick source creator state
+  const sourceContainerRef = useRef<HTMLDivElement>(null);
+  const [sourceDropdownOpen, setSourceDropdownOpen] = useState(false);
+  const [showCreateSource, setShowCreateSource] = useState(false);
+  const [newSourceNameKm, setNewSourceNameKm] = useState('');
+  const [newSourceNameEn, setNewSourceNameEn] = useState('');
+  const [newSourceCode, setNewSourceCode] = useState('');
+  const [newSourceCategory, setNewSourceCategory] = useState<
+    'ministry' | 'department' | 'provincial' | 'external'
+  >('ministry');
+  const [creatingSource, setCreatingSource] = useState(false);
+  const [sourceNotice, setSourceNotice] = useState<string | null>(null);
+
   useEffect(() => {
     if (initialDoc) {
       setRegistryNumber(initialDoc.registryNumber);
@@ -98,6 +128,7 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
       setSource(initialDoc.source);
       setStatus(initialDoc.status);
       setDocDate(initialDoc.docDate);
+      setSourceDocDate(initialDoc.sourceDocDate ?? '');
       setDueDate(initialDoc.dueDate ?? '');
       setCompletedDate(initialDoc.completedDate ?? '');
       setAssignedTo(initialDoc.assignedTo ?? '');
@@ -107,6 +138,144 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
       setRegistryNumber(suggestedRegistryNumber);
     }
   }, [initialDoc, suggestedRegistryNumber]);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        sourceContainerRef.current &&
+        !sourceContainerRef.current.contains(event.target as Node)
+      ) {
+        setSourceDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const configuredSources = useMemo(() => {
+    const list: { label: string; sub?: string; code?: string }[] = [];
+    const seen = new Set<string>();
+    customSources.forEach((s) => {
+      const label = (lang === 'km' ? s.nameKm : s.nameEn).trim();
+      const key = label.toLowerCase();
+      if (label && !seen.has(key)) {
+        seen.add(key);
+        list.push({
+          label,
+          sub: lang === 'km' ? s.nameEn : s.nameKm,
+          code: s.code,
+        });
+      }
+    });
+    DEFAULT_SOURCES.forEach((s) => {
+      const label = (lang === 'km' ? s.km : s.en).trim();
+      const key = label.toLowerCase();
+      if (label && !seen.has(key)) {
+        seen.add(key);
+        list.push({
+          label,
+          sub: lang === 'km' ? s.en : s.km,
+          code: s.code,
+        });
+      }
+    });
+    return list;
+  }, [customSources, lang]);
+
+  const previousDocSources = useMemo(() => {
+    const configuredSet = new Set(
+      configuredSources.map((s) => s.label.toLowerCase())
+    );
+    const seen = new Set<string>();
+    return existingSources.filter((src) => {
+      const trimmed = src.trim();
+      const key = trimmed.toLowerCase();
+      if (!trimmed || configuredSet.has(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [existingSources, configuredSources]);
+
+  const filteredConfiguredSources = useMemo(() => {
+    const q = source.trim().toLowerCase();
+    if (!q) return configuredSources;
+    return configuredSources.filter(
+      (s) =>
+        s.label.toLowerCase().includes(q) ||
+        (s.sub ?? '').toLowerCase().includes(q) ||
+        (s.code ?? '').toLowerCase().includes(q)
+    );
+  }, [configuredSources, source]);
+
+  const filteredPreviousSources = useMemo(() => {
+    const q = source.trim().toLowerCase();
+    if (!q) return previousDocSources;
+    return previousDocSources.filter((s) => s.toLowerCase().includes(q));
+  }, [previousDocSources, source]);
+
+  const isExactConfiguredMatch = useMemo(() => {
+    const q = source.trim().toLowerCase();
+    if (!q) return true;
+    return configuredSources.some((s) => s.label.toLowerCase() === q);
+  }, [configuredSources, source]);
+
+  const openQuickCreateSource = () => {
+    const typed = source.trim();
+    setNewSourceNameKm(typed);
+    setNewSourceNameEn('');
+    setNewSourceCode(
+      typed
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 8)
+        .toUpperCase() || `SRC${customSources.length + 1}`
+    );
+    setSourceDropdownOpen(false);
+    setShowCreateSource(true);
+    setSourceNotice(null);
+  };
+
+  const handleQuickCreateSource = async () => {
+    if (!onAddSource) return;
+    const km = newSourceNameKm.trim().slice(0, 160);
+    const en = (newSourceNameEn.trim() || km).slice(0, 160);
+    const code = (
+      newSourceCode.trim().toUpperCase() || `SRC${customSources.length + 1}`
+    ).slice(0, 32);
+
+    if (!km) {
+      setErrorMsg(
+        lang === 'km'
+          ? 'សូមបញ្ចូលឈ្មោះប្រភពឯកសារជាមុន។'
+          : 'Please enter a source name first.'
+      );
+      return;
+    }
+
+    setCreatingSource(true);
+    setErrorMsg(null);
+    try {
+      await onAddSource({
+        nameKm: km,
+        nameEn: en,
+        code,
+        category: newSourceCategory,
+      });
+      setSource(lang === 'km' ? km : en);
+      setShowCreateSource(false);
+      setNewSourceNameKm('');
+      setNewSourceNameEn('');
+      setNewSourceCode('');
+      setSourceNotice(
+        lang === 'km'
+          ? 'បានបង្កើត និងរក្សាទុកប្រភពឯកសារថ្មីរួចរាល់។'
+          : 'New source saved and selected.'
+      );
+    } catch (err: unknown) {
+      setErrorMsg((err as Error)?.message || 'Failed to save new source.');
+    } finally {
+      setCreatingSource(false);
+    }
+  };
 
   const handleStatusChange = (nextStatus: DocumentStatus) => {
     setStatus(nextStatus);
@@ -121,15 +290,15 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
     }
   };
 
-  const allSourceSuggestions = [
-    ...DEFAULT_SOURCES.map((s) => (lang === 'km' ? s.km : s.en)),
-    ...customSources.map((s) => (lang === 'km' ? s.nameKm : s.nameEn)),
-  ];
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!registryNumber.trim() || !letterNumber.trim() || !title.trim() || !source.trim()) {
+    if (
+      !registryNumber.trim() ||
+      !letterNumber.trim() ||
+      !title.trim() ||
+      !source.trim()
+    ) {
       setErrorMsg(
         lang === 'km'
           ? 'សូមបំពេញព័ត៌មានចាំបាច់ទាំងអស់ (លេខបញ្ជី លេខលិខិត កម្មវត្ថុ និងប្រភព)។'
@@ -150,6 +319,7 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
           source: source.trim().slice(0, 160),
           status,
           docDate,
+          sourceDocDate: sourceDocDate || '',
           dueDate: dueDate || '',
           completedDate: completedDate || '',
           assignedTo: assignedTo.trim().slice(0, 120),
@@ -162,10 +332,12 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
         // Reset inline registration form for fast batch entry
         setLetterNumber('');
         setTitle('');
+        setSourceDocDate('');
         setNotes('');
         setStatus('received');
         setTrackingStep(1);
         setCompletedDate('');
+        setSourceNotice(null);
       }
     } catch (err: unknown) {
       setErrorMsg((err as Error)?.message || 'Failed to save document.');
@@ -223,13 +395,13 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
             onChange={(e) => handleStatusChange(e.target.value as DocumentStatus)}
             className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
           >
-            {(['received', 'processing', 'reviewing', 'completed', 'archived'] as DocumentStatus[]).map(
-              (st) => (
-                <option key={st} value={st}>
-                  {getStatusLabel(lang, st)}
-                </option>
-              )
-            )}
+            {(
+              ['received', 'processing', 'reviewing', 'completed', 'archived'] as DocumentStatus[]
+            ).map((st) => (
+              <option key={st} value={st}>
+                {getStatusLabel(lang, st)}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -304,26 +476,280 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
         />
       </div>
 
-      {/* Document Source & Assigned Officer */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+      {/* Document Source (Selectable from saved + previous letters, free-text typing, or quick-create) */}
+      <div ref={sourceContainerRef} className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="block text-xs font-semibold text-stone-700">
             {t(lang, 'source')} *
           </label>
+          {canCreateSource && onAddSource && (
+            <button
+              type="button"
+              onClick={() =>
+                showCreateSource
+                  ? setShowCreateSource(false)
+                  : openQuickCreateSource()
+              }
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>
+                {showCreateSource
+                  ? t(lang, 'cancel')
+                  : lang === 'km'
+                  ? 'បង្កើតប្រភពថ្មី'
+                  : 'Create New Source'}
+              </span>
+            </button>
+          )}
+        </div>
+
+        <div className="relative">
           <input
             type="text"
             required
             maxLength={160}
-            list="mcs-source-options"
             value={source}
-            onChange={(e) => setSource(e.target.value)}
-            className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
+            onFocus={() => setSourceDropdownOpen(true)}
+            onChange={(e) => {
+              setSource(e.target.value);
+              setSourceDropdownOpen(true);
+              setSourceNotice(null);
+            }}
+            placeholder={
+              lang === 'km'
+                ? 'ជ្រើសរើស ឬសរសេរឈ្មោះប្រភពឯកសារតាមលិខិត...'
+                : 'Select from list or type a custom source name...'
+            }
+            className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
           />
-          <datalist id="mcs-source-options">
-            {allSourceSuggestions.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
+          <button
+            type="button"
+            aria-label="Toggle source options"
+            onClick={() => setSourceDropdownOpen((prev) => !prev)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-stone-400 hover:text-stone-700 cursor-pointer"
+          >
+            <ChevronDown
+              className={`w-4 h-4 transition-transform ${
+                sourceDropdownOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {sourceDropdownOpen && (
+            <div className="absolute z-30 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto bg-white border border-stone-200 rounded-xl shadow-lg p-1.5 space-y-1">
+              {filteredConfiguredSources.length > 0 && (
+                <div>
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-stone-400">
+                    {lang === 'km'
+                      ? 'ប្រភពដែលបានរក្សាទុក និងប្រភពលំនាំដើម'
+                      : 'Saved & Standard Sources'}
+                  </div>
+                  {filteredConfiguredSources.map((opt) => (
+                    <button
+                      key={`cfg-${opt.label}`}
+                      type="button"
+                      onClick={() => {
+                        setSource(opt.label);
+                        setSourceDropdownOpen(false);
+                        setSourceNotice(null);
+                      }}
+                      className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                        source.trim() === opt.label
+                          ? 'bg-orange-50 text-[#9A3412] font-semibold'
+                          : 'text-stone-800 hover:bg-stone-50'
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {opt.code && (
+                        <span className="font-mono-tabular text-[10px] text-stone-400 shrink-0">
+                          {opt.code}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {filteredPreviousSources.length > 0 && (
+                <div className="pt-1 border-t border-stone-100">
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-stone-400">
+                    {lang === 'km'
+                      ? 'ប្រភពតាមលិខិតដែលបានចុះបញ្ជីមុនៗ'
+                      : 'From Previous Letters'}
+                  </div>
+                  {filteredPreviousSources.map((opt) => (
+                    <button
+                      key={`prev-${opt}`}
+                      type="button"
+                      onClick={() => {
+                        setSource(opt);
+                        setSourceDropdownOpen(false);
+                        setSourceNotice(null);
+                      }}
+                      className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer truncate ${
+                        source.trim() === opt
+                          ? 'bg-orange-50 text-[#9A3412] font-semibold'
+                          : 'text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {filteredConfiguredSources.length === 0 &&
+                filteredPreviousSources.length === 0 && (
+                  <div className="px-3 py-2 text-xs text-stone-500">
+                    {lang === 'km'
+                      ? 'នឹងប្រើឈ្មោះដែលអ្នកបានសរសេរដោយផ្ទាល់សម្រាប់លិខិតនេះ។'
+                      : 'Will use your typed source name for this document.'}
+                  </div>
+                )}
+
+              {canCreateSource &&
+                onAddSource &&
+                source.trim() &&
+                !isExactConfiguredMatch && (
+                  <div className="pt-1 border-t border-stone-100">
+                    <button
+                      type="button"
+                      onClick={openQuickCreateSource}
+                      className="w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold text-[#C2410C] hover:bg-orange-50 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {lang === 'km'
+                          ? `បង្កើត និងរក្សាទុកប្រភព "${source.trim()}"`
+                          : `Save "${source.trim()}" as a new source`}
+                      </span>
+                    </button>
+                  </div>
+                )}
+            </div>
+          )}
+        </div>
+
+        {sourceNotice && (
+          <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+            <Check className="w-3.5 h-3.5" />
+            <span>{sourceNotice}</span>
+          </div>
+        )}
+
+        {/* Inline Quick Create New Source Box */}
+        {showCreateSource && canCreateSource && onAddSource && (
+          <div className="p-3.5 rounded-xl bg-orange-50/50 border border-orange-200/80 space-y-3">
+            <div className="text-xs font-semibold text-[#9A3412]">
+              {lang === 'km'
+                ? 'បង្កើតប្រភពឯកសារថ្មីសម្រាប់ប្រើឡើងវិញ'
+                : 'Create Reusable Document Source'}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                maxLength={160}
+                value={newSourceNameKm}
+                onChange={(e) => setNewSourceNameKm(e.target.value)}
+                placeholder={
+                  lang === 'km' ? 'ឈ្មោះជាភាសាខ្មែរ *' : 'Khmer Name *'
+                }
+                className="px-3 py-2 text-xs bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#EA580C]"
+              />
+              <input
+                type="text"
+                maxLength={160}
+                value={newSourceNameEn}
+                onChange={(e) => setNewSourceNameEn(e.target.value)}
+                placeholder={
+                  lang === 'km'
+                    ? 'ឈ្មោះជាភាសាអង់គ្លេស (ស្រេចចិត្ត)'
+                    : 'English Name (optional)'
+                }
+                className="px-3 py-2 text-xs bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#EA580C]"
+              />
+              <input
+                type="text"
+                maxLength={32}
+                value={newSourceCode}
+                onChange={(e) => setNewSourceCode(e.target.value)}
+                placeholder={
+                  lang === 'km' ? 'កូដកាត់ (ឧ. MCS-HR)' : 'Short Code (e.g. MCS-HR)'
+                }
+                className="px-3 py-2 text-xs font-mono-tabular bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#EA580C]"
+              />
+              <select
+                value={newSourceCategory}
+                onChange={(e) =>
+                  setNewSourceCategory(
+                    e.target.value as
+                      | 'ministry'
+                      | 'department'
+                      | 'provincial'
+                      | 'external'
+                  )
+                }
+                className="px-3 py-2 text-xs bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#EA580C]"
+              >
+                <option value="ministry">
+                  {lang === 'km' ? 'ក្រសួង / ស្ថាប័ន' : 'Ministry'}
+                </option>
+                <option value="department">
+                  {lang === 'km' ? 'នាយកដ្ឋាន / អគ្គនាយកដ្ឋាន' : 'Department'}
+                </option>
+                <option value="provincial">
+                  {lang === 'km' ? 'មន្ទីររាជធានី-ខេត្ត' : 'Provincial'}
+                </option>
+                <option value="external">
+                  {lang === 'km' ? 'ដៃគូ / ខាងក្រៅ' : 'External'}
+                </option>
+              </select>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCreateSource(false)}
+                className="px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-600 hover:bg-stone-50 cursor-pointer"
+              >
+                {t(lang, 'cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={creatingSource}
+                onClick={() => void handleQuickCreateSource()}
+                className="px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+              >
+                {creatingSource
+                  ? lang === 'km'
+                    ? 'កំពុងបង្កើត...'
+                    : 'Saving...'
+                  : lang === 'km'
+                  ? 'រក្សាទុកប្រភពថ្មី'
+                  : 'Save Source'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Source Letter Issue Date & Assigned Officer */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+            {t(lang, 'sourceDocDate')}
+          </label>
+          <input
+            type="date"
+            value={sourceDocDate}
+            onChange={(e) => setSourceDocDate(e.target.value)}
+            className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
+          />
+          <p className="text-[11px] text-stone-400 mt-1">
+            {lang === 'km'
+              ? 'ថ្ងៃខែដែលចុះនៅលើលិខិតដើម នៃប្រភពឯកសារ'
+              : 'Date printed on the letter from the issuing source'}
+          </p>
         </div>
 
         <div>
@@ -335,7 +761,9 @@ export const DocumentForm: React.FC<DocumentFormProps> = ({
             maxLength={120}
             value={assignedTo}
             onChange={(e) => setAssignedTo(e.target.value)}
-            placeholder={lang === 'km' ? 'ឈ្មោះមន្ត្រីទទួលបន្ទុក' : 'Assigned officer name'}
+            placeholder={
+              lang === 'km' ? 'ឈ្មោះមន្ត្រីទទួលបន្ទុក' : 'Assigned officer name'
+            }
             className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#EA580C] focus:bg-white"
           />
         </div>
@@ -477,6 +905,9 @@ interface DocumentModalProps {
   initialDoc?: DocumentRecord | null;
   suggestedRegistryNumber: string;
   customSources: DocumentSource[];
+  existingSources?: string[];
+  canCreateSource?: boolean;
+  onAddSource?: (payload: NewSourcePayload) => Promise<void>;
   defaultFlowType?: DocumentFlowType;
   defaultDocDate?: string;
   onClose: () => void;
@@ -489,6 +920,9 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({
   initialDoc,
   suggestedRegistryNumber,
   customSources,
+  existingSources,
+  canCreateSource,
+  onAddSource,
   defaultFlowType,
   defaultDocDate,
   onClose,
@@ -531,6 +965,9 @@ export const DocumentModal: React.FC<DocumentModalProps> = ({
           initialDoc={initialDoc}
           suggestedRegistryNumber={suggestedRegistryNumber}
           customSources={customSources}
+          existingSources={existingSources}
+          canCreateSource={canCreateSource}
+          onAddSource={onAddSource}
           defaultFlowType={defaultFlowType}
           defaultDocDate={defaultDocDate}
           onSave={async (payload, existingId) => {

@@ -66,6 +66,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     source: 'ប្រភពឯកសារ',
     status: 'ស្ថានភាពឯកសារ',
     docDate: 'កាលបរិច្ឆេទចុះបញ្ជី',
+    sourceDocDate: 'ថ្ងៃខែចុះលិខិត (ប្រភព)',
     dueDate: 'កាលបរិច្ឆេទផុតកំណត់',
     completedDate: 'កាលបរិច្ឆេទបញ្ចប់',
     assignedTo: 'អ្នកទទួលបន្ទុក',
@@ -171,6 +172,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     source: 'Document Source',
     status: 'Document Status',
     docDate: 'Registration Date',
+    sourceDocDate: 'Source Letter Date',
     dueDate: 'Due Date',
     completedDate: 'Completed Date',
     assignedTo: 'Assigned Officer',
@@ -234,6 +236,7 @@ export function getRoleLabel(lang: Language, role: UserRole): string {
 
 export const DOCUMENT_CATEGORIES = [
   { value: 'official_letter', km: 'លិខិតរដ្ឋបាល', en: 'Official Letter' },
+  { value: 'operational_letter', km: 'លិខិតមុខការ', en: 'Operational / Work Letter' },
   { value: 'decision', km: 'សេចក្តីសម្រេច', en: 'Decision' },
   { value: 'prakas', km: 'ប្រកាស', en: 'Prakas / Proclamation' },
   { value: 'circular', km: 'សារាចរណែនាំ', en: 'Circular' },

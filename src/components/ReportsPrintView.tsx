@@ -185,6 +185,7 @@ export const ReportsPrintView: React.FC<ReportsPrintViewProps> = ({
       t(lang, 'flowType'),
       t(lang, 'docTitle'),
       t(lang, 'source'),
+      t(lang, 'sourceDocDate'),
       t(lang, 'docDate'),
       t(lang, 'status'),
       t(lang, 'assignedTo'),
@@ -195,6 +196,7 @@ export const ReportsPrintView: React.FC<ReportsPrintViewProps> = ({
       t(lang, d.flowType),
       d.title,
       d.source,
+      d.sourceDocDate || '',
       d.docDate,
       getStatusLabel(lang, d.status),
       d.assignedTo || '',
@@ -537,7 +539,14 @@ export const ReportsPrintView: React.FC<ReportsPrintViewProps> = ({
                         {t(lang, d.flowType)}
                       </td>
                       <td className="p-2.5 border border-stone-200">{d.title}</td>
-                      <td className="p-2.5 border border-stone-200">{d.source}</td>
+                      <td className="p-2.5 border border-stone-200">
+                        <div>{d.source}</div>
+                        {d.sourceDocDate && (
+                          <div className="font-mono-tabular text-[10px] text-stone-500">
+                            {d.sourceDocDate}
+                          </div>
+                        )}
+                      </td>
                       <td className="p-2.5 border border-stone-200 font-mono-tabular whitespace-nowrap">
                         {d.docDate}
                       </td>

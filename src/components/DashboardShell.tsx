@@ -263,6 +263,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     return `${settings.registryPrefix || 'MCS'}-${yr}-${nextNum}`;
   }, [documents.length, settings.registryPrefix]);
 
+  const existingDocumentSources = useMemo(() => {
+    const unique = new Set<string>();
+    documents.forEach((d) => {
+      if (d.source?.trim()) unique.add(d.source.trim());
+    });
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [documents]);
+
   // Document CRUD Handlers
   const handleSaveDocument = async (
     payload: DocumentFormPayload,
@@ -893,6 +901,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       lang={lang}
                       suggestedRegistryNumber={suggestedRegistryNumber}
                       customSources={customSources}
+                      existingSources={existingDocumentSources}
+                      canCreateSource={isSupervisorOrAbove}
+                      onAddSource={handleAddSource}
                       onSave={async (payload) => {
                         await handleSaveDocument(payload);
                         setActiveSection('all_docs');
@@ -1058,6 +1069,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         initialDoc={editingDoc}
         suggestedRegistryNumber={suggestedRegistryNumber}
         customSources={customSources}
+        existingSources={existingDocumentSources}
+        canCreateSource={isSupervisorOrAbove}
+        onAddSource={handleAddSource}
         defaultFlowType={modalDefaultFlow}
         defaultDocDate={modalDefaultDate}
         onClose={() => {
