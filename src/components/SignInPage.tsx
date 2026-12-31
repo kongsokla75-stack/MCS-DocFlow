@@ -21,6 +21,7 @@ import {
   Copy,
   Check,
   RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
 import { auth } from '../firebase';
 import { Language } from '../types';
@@ -256,7 +257,21 @@ export const SignInPage: React.FC<SignInPageProps> = ({
       setCopiedDomain(true);
       setTimeout(() => setCopiedDomain(false), 2000);
     } catch {
-      // Clipboard may be unavailable in restricted contexts
+      try {
+        const input = document.createElement('textarea');
+        input.value = currentHost;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        setCopiedDomain(true);
+        setTimeout(() => setCopiedDomain(false), 2000);
+      } catch {
+        // Ignore if copy is completely blocked
+      }
     }
   };
 
@@ -364,29 +379,44 @@ export const SignInPage: React.FC<SignInPageProps> = ({
             </div>
 
             {errorCode === 'auth/unauthorized-domain' && currentHost && (
-              <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded-lg px-3 py-2">
-                <code className="text-xs text-stone-800 font-mono-tabular truncate">
-                  {currentHost}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyDomain()}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] shrink-0 cursor-pointer"
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded-lg px-3 py-2">
+                  <code className="text-xs text-stone-800 font-mono-tabular truncate">
+                    {currentHost}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyDomain()}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] shrink-0 cursor-pointer"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">
+                          {lang === 'km' ? 'បានចម្លង' : 'Copied'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{lang === 'km' ? 'ចម្លងដែន' : 'Copy'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <a
+                  href="https://console.firebase.google.com/project/mcs-docflow/authentication/settings"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] underline underline-offset-2"
                 >
-                  {copiedDomain ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">
-                        {lang === 'km' ? 'បានចម្លង' : 'Copied'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{lang === 'km' ? 'ចម្លងដែន' : 'Copy'}</span>
-                    </>
-                  )}
-                </button>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>
+                    {lang === 'km'
+                      ? 'បើក Firebase Console → Authorized domains (mcs-docflow)'
+                      : 'Open Firebase Console → Authorized domains (mcs-docflow)'}
+                  </span>
+                </a>
               </div>
             )}
 
