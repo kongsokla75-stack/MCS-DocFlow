@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   createUserWithEmailAndPassword,
@@ -18,6 +18,9 @@ import {
   Building2,
   AlertCircle,
   ShieldCheck,
+  Copy,
+  Check,
+  RefreshCw,
 } from 'lucide-react';
 import { auth } from '../firebase';
 import { Language } from '../types';
@@ -27,12 +30,20 @@ import { Logo } from './Logo';
 interface SignInPageProps {
   lang: Language;
   redirectNotice?: boolean;
+  externalError?: unknown;
+  onClearExternalError?: () => void;
   onChangeLang: (lang: Language) => void;
   onBackHome: () => void;
 }
 
+export function extractAuthCode(err: unknown): string {
+  return (err as { code?: string })?.code || '';
+}
+
 function formatAuthError(err: unknown, lang: Language): string {
-  const code = (err as { code?: string })?.code || '';
+  const code = extractAuthCode(err);
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
   switch (code) {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
@@ -52,16 +63,18 @@ function formatAuthError(err: unknown, lang: Language): string {
       return lang === 'km'
         ? 'ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវទេ។'
         : 'Please enter a valid email address.';
+    case 'auth/user-disabled':
+      return lang === 'km'
+        ? 'គណនីនេះត្រូវបានបិទដំណើរការ។ សូមទាក់ទង Super Admin។'
+        : 'This account has been disabled. Please contact your Super Admin.';
     case 'auth/operation-not-allowed':
       return lang === 'km'
-        ? 'វិធីសាស្ត្រចូលប្រើប្រាស់ (Email/Password ឬ Google) មិនទាន់បានបើកនៅក្នុង Firebase Console → Authentication → Sign-in method ទេ។'
-        : 'This sign-in provider (Email/Password or Google) is not enabled in Firebase Console → Authentication → Sign-in method.';
-    case 'auth/unauthorized-domain': {
-      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        ? 'វិធីសាស្ត្រចូលប្រើប្រាស់តាម Google មិនទាន់បានបើកនៅក្នុង Firebase Console → mcs-docflow → Authentication → Sign-in method → Google (Enable) ទេ។'
+        : 'Google sign-in is not enabled yet. Go to Firebase Console → mcs-docflow → Authentication → Sign-in method → Google and click Enable.';
+    case 'auth/unauthorized-domain':
       return lang === 'km'
-        ? `ដែន "${host}" មិនទាន់ត្រូវបានអនុញ្ញាតក្នុង Firebase Console → Authentication → Settings → Authorized domains ទេ។`
-        : `Domain "${host}" is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
-    }
+        ? `ដែន "${host}" មិនទាន់ត្រូវបានអនុញ្ញាតក្នុង Firebase Console → mcs-docflow → Authentication → Settings → Authorized domains ទេ។ សូមចម្លងដែនខាងក្រោមទៅបន្ថែម។`
+        : `Domain "${host}" is not authorized yet. Add it in Firebase Console → mcs-docflow → Authentication → Settings → Authorized domains.`;
     case 'auth/too-many-requests':
       return lang === 'km'
         ? 'មានការព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិចរួចសាកល្បងម្តងទៀត។'
@@ -69,16 +82,33 @@ function formatAuthError(err: unknown, lang: Language): string {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return lang === 'km'
-        ? 'ការចូលប្រើប្រាស់តាម Google ត្រូវបានបោះបង់។'
-        : 'Google sign-in popup was closed before completion.';
+        ? 'ការចូលប្រើប្រាស់តាម Google ត្រូវបានបិទមុនពេលបញ្ចប់។ សូមចុចម្តងទៀត ឬសាកល្បងតាម Redirect។'
+        : 'Google sign-in popup was closed before completion. Please try again or use Redirect sign-in.';
     case 'auth/popup-blocked':
       return lang === 'km'
-        ? 'កម្មវិធីរុករកបានបិទផ្ទាំង Popup។ សូមអនុញ្ញាត Popup ឬសាកល្បងម្តងទៀត។'
-        : 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
+        ? 'កម្មវិធីរុករកបានបិទផ្ទាំង Popup។ សូមអនុញ្ញាត Popup ឬចុចប៊ូតុង "ព្យាយាមចូលតាម Redirect" ខាងក្រោម។'
+        : 'Sign-in popup was blocked by your browser. Allow popups or try Redirect sign-in below.';
     case 'auth/account-exists-with-different-credential':
       return lang === 'km'
-        ? 'អ៊ីមែលនេះមានគណនីជាមួយវិធីសាស្ត្រចូលប្រើប្រាស់ផ្សេងរួចហើយ។'
-        : 'An account already exists with the same email address using a different sign-in method.';
+        ? 'អ៊ីមែល Gmail នេះមានគណនីជាមួយ Email/Password រួចហើយ។ សូមចូលដោយ Email/Password ជាមុនសិន។'
+        : 'This Gmail address already exists with Email/Password sign-in. Please sign in with your password instead.';
+    case 'auth/network-request-failed':
+      return lang === 'km'
+        ? 'មានបញ្ហាការតភ្ជាប់អ៊ីនធឺណិត ឬ Firebase ត្រូវបានរារាំង។ សូមពិនិត្យអ៊ីនធឺណិតរួចសាកល្បងម្តងទៀត។'
+        : 'Network error while contacting Google/Firebase. Check your connection and try again.';
+    case 'auth/web-storage-unsupported':
+    case 'auth/missing-initial-state':
+      return lang === 'km'
+        ? 'កម្មវិធីរុករកបានរារាំង Storage/Cookie សម្រាប់ Google Redirect។ សូមបើកទំព័រនេះនៅ Tab ថ្មី ឬអនុញ្ញាត Third-Party Cookies រួចចូលតាម Popup ម្តងទៀត។'
+        : 'Browser storage was blocked for Google redirect (common in embedded views). Open the app directly in a new tab or allow cookies and retry with popup.';
+    case 'auth/internal-error':
+      return lang === 'km'
+        ? 'មានបញ្ហាខាងក្នុងពី Google OAuth។ សូមពិនិត្យថា Google provider ត្រូវបានបើក និងបានកំណត់ Support Email ក្នុង Firebase Console → Authentication → Sign-in method។'
+        : 'Google OAuth internal error. Verify the Google provider is enabled with a Support Email in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/invalid-api-key':
+      return lang === 'km'
+        ? 'Firebase API key មិនត្រឹមត្រូវ ឬត្រូវបានកម្រិតសិទ្ធិ (HTTP referrer restriction)។'
+        : 'Invalid or restricted Firebase API key. Check key restrictions in Google Cloud Console.';
     default:
       return (
         (err as Error)?.message ||
@@ -90,6 +120,8 @@ function formatAuthError(err: unknown, lang: Language): string {
 export const SignInPage: React.FC<SignInPageProps> = ({
   lang,
   redirectNotice = false,
+  externalError = null,
+  onClearExternalError,
   onChangeLang,
   onBackHome,
 }) => {
@@ -103,10 +135,36 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string>('');
+  const [copiedDomain, setCopiedDomain] = useState(false);
+
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  useEffect(() => {
+    if (externalError) {
+      setErrorCode(extractAuthCode(externalError));
+      setErrorMsg(formatAuthError(externalError, lang));
+    }
+  }, [externalError, lang]);
+
+  const clearErrors = () => {
+    setErrorMsg(null);
+    setErrorCode('');
+    onClearExternalError?.();
+  };
+
+  const buildGoogleProvider = () => {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
+    provider.setCustomParameters({ prompt: 'select_account' });
+    auth.languageCode = lang;
+    return provider;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    clearErrors();
     setLoading(true);
 
     const trimmedEmail = email.trim();
@@ -139,6 +197,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
         await updateProfile(cred.user, { displayName: cleanName });
       }
     } catch (err: unknown) {
+      setErrorCode(extractAuthCode(err));
       setErrorMsg(formatAuthError(err, lang));
     } finally {
       setLoading(false);
@@ -146,28 +205,65 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   };
 
   const handleGoogleSignIn = async () => {
-    setErrorMsg(null);
+    clearErrors();
     setLoading(true);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    const provider = buildGoogleProvider();
+
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+
     try {
       await signInWithPopup(auth, provider);
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-blocked') {
+      const code = extractAuthCode(err);
+      if (code === 'auth/popup-blocked' && !inIframe) {
         try {
           await signInWithRedirect(auth, provider);
           return;
         } catch (redirectErr: unknown) {
+          setErrorCode(extractAuthCode(redirectErr));
           setErrorMsg(formatAuthError(redirectErr, lang));
         }
       } else {
+        setErrorCode(code);
         setErrorMsg(formatAuthError(err, lang));
       }
     } finally {
       setLoading(false);
     }
   };
+
+  const handleGoogleRedirectSignIn = async () => {
+    clearErrors();
+    setLoading(true);
+    try {
+      await signInWithRedirect(auth, buildGoogleProvider());
+    } catch (err: unknown) {
+      setErrorCode(extractAuthCode(err));
+      setErrorMsg(formatAuthError(err, lang));
+      setLoading(false);
+    }
+  };
+
+  const handleCopyDomain = async () => {
+    if (!currentHost) return;
+    try {
+      await navigator.clipboard.writeText(currentHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2000);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
+
+  const showRedirectRetry =
+    errorCode === 'auth/popup-blocked' ||
+    errorCode === 'auth/popup-closed-by-user' ||
+    errorCode === 'auth/cancelled-popup-request';
 
   return (
     <div className="min-h-screen bg-[#FAF8F6] flex flex-col justify-between p-5 sm:p-8">
@@ -234,7 +330,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
             type="button"
             onClick={() => {
               setMode('signin');
-              setErrorMsg(null);
+              clearErrors();
             }}
             className={`py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
               mode === 'signin'
@@ -248,7 +344,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
             type="button"
             onClick={() => {
               setMode('signup');
-              setErrorMsg(null);
+              clearErrors();
             }}
             className={`py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
               mode === 'signup'
@@ -261,9 +357,54 @@ export const SignInPage: React.FC<SignInPageProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-            <p>{errorMsg}</p>
+          <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <p className="leading-relaxed break-words">{errorMsg}</p>
+            </div>
+
+            {errorCode === 'auth/unauthorized-domain' && currentHost && (
+              <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded-lg px-3 py-2">
+                <code className="text-xs text-stone-800 font-mono-tabular truncate">
+                  {currentHost}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyDomain()}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] shrink-0 cursor-pointer"
+                >
+                  {copiedDomain ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">
+                        {lang === 'km' ? 'បានចម្លង' : 'Copied'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{lang === 'km' ? 'ចម្លងដែន' : 'Copy'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {showRedirectRetry && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleGoogleRedirectSignIn()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 hover:bg-red-100/50 text-xs font-semibold text-red-800 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'km'
+                    ? 'ព្យាយាមចូលតាម Redirect'
+                    : 'Try Redirect Sign-In'}
+                </span>
+              </button>
+            )}
           </div>
         )}
 
@@ -375,7 +516,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
         <button
           type="button"
           disabled={loading}
-          onClick={handleGoogleSignIn}
+          onClick={() => void handleGoogleSignIn()}
           className="w-full py-2.5 px-4 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-60 text-stone-800 text-sm font-medium flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

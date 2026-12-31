@@ -8,9 +8,10 @@ import {
   History,
   UserCheck,
   MessageSquareText,
+  AlertCircle,
 } from 'lucide-react';
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db } from '../firebase';
 import {
   DocumentRecord,
   DocumentStatus,
@@ -69,6 +70,7 @@ export const DocumentTrackingView: React.FC<DocumentTrackingViewProps> = ({
 
   const [stepLogs, setStepLogs] = useState<RoutingStepLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
 
   const matched = useMemo(() => {
     const q = queryText.trim().toLowerCase();
@@ -89,9 +91,11 @@ export const DocumentTrackingView: React.FC<DocumentTrackingViewProps> = ({
   useEffect(() => {
     if (!activeDoc) {
       setStepLogs([]);
+      setLogsError(null);
       return;
     }
     setLoadingLogs(true);
+    setLogsError(null);
     const q = query(
       collection(db, 'documents', activeDoc.id, 'routingSteps'),
       limit(50)
@@ -112,19 +116,26 @@ export const DocumentTrackingView: React.FC<DocumentTrackingViewProps> = ({
           return b.stepNumber - a.stepNumber;
         });
         setStepLogs(items);
+        setLogsError(null);
         setLoadingLogs(false);
       },
       (err) => {
+        console.error('Failed to load routingSteps:', err);
         setLoadingLogs(false);
-        handleFirestoreError(
-          err,
-          OperationType.LIST,
-          `documents/${activeDoc.id}/routingSteps`
+        const code = (err as { code?: string })?.code ?? '';
+        setLogsError(
+          code === 'permission-denied'
+            ? lang === 'km'
+              ? 'មិនអាចទាញយកប្រវត្តិបញ្ជូនបានទេ (Permission denied)។ សូមផ្សព្វផ្សាយ firestore.rules ថ្មីទៅកាន់គម្រោង mcs-docflow។'
+              : 'Unable to load routing trail (permission denied). Please publish the updated firestore.rules to mcs-docflow.'
+            : lang === 'km'
+            ? 'មិនអាចទាញយកប្រវត្តិបញ្ជូនបានទេ។ សូមព្យាយាមម្តងទៀត។'
+            : 'Unable to load routing trail. Please try again.'
         );
       }
     );
     return () => unsubscribe();
-  }, [activeDoc?.id]);
+  }, [activeDoc?.id, lang]);
 
   const canModify = (docItem: DocumentRecord) => {
     if (userRole === 'super_admin' || userRole === 'admin') return true;
@@ -488,6 +499,11 @@ export const DocumentTrackingView: React.FC<DocumentTrackingViewProps> = ({
               {loadingLogs ? (
                 <div className="text-xs text-stone-500 py-4">
                   {lang === 'km' ? 'កំពុងទាញយកប្រវត្តិ...' : 'Loading trail...'}
+                </div>
+              ) : logsError ? (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                  <span>{logsError}</span>
                 </div>
               ) : stepLogs.length === 0 ? (
                 <div className="text-xs text-stone-500 py-4">

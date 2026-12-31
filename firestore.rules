@@ -109,7 +109,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'ownerEmail', 'ownerName', 'registryNumber', 'letterNumber',
-          'flowType', 'category', 'title', 'source', 'status', 'docDate',
+          'flowType', 'category', 'title', 'source', 'status', 'docDate', 'sourceDocDate',
           'dueDate', 'completedDate', 'assignedTo', 'notes', 'trackingStep',
           'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
           'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',
@@ -126,6 +126,7 @@ service cloud.firestore {
         && data.source is string && data.source.size() >= 1 && data.source.size() <= 160
         && data.status in ['received', 'processing', 'reviewing', 'completed', 'archived']
         && data.docDate is string && data.docDate.size() == 10 && data.docDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('sourceDocDate' in data) || (data.sourceDocDate is string && data.sourceDocDate.size() <= 10 && data.sourceDocDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 10 && data.dueDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 10 && data.completedDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')))
         && (!('assignedTo' in data) || (data.assignedTo is string && data.assignedTo.size() <= 120))
@@ -274,7 +275,7 @@ service cloud.firestore {
         && (existing().status != 'archived' || isAdminOrSuperAdmin())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'registryNumber', 'letterNumber', 'flowType', 'category', 'title',
-          'source', 'status', 'docDate', 'dueDate', 'completedDate',
+          'source', 'status', 'docDate', 'sourceDocDate', 'dueDate', 'completedDate',
           'assignedTo', 'notes', 'trackingStep',
           'trackingScope', 'routingStageCode', 'currentHolderRole', 'currentHolderName',
           'routingDecision', 'forwardedOutDate', 'ministerDecisionDate', 'routingRemarks',

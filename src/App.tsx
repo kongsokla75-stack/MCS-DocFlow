@@ -43,7 +43,9 @@ export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [fatalError, setFatalError] = useState<Error | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileRetryTick, setProfileRetryTick] = useState(0);
+  const [authRedirectError, setAuthRedirectError] = useState<unknown>(null);
 
   const navigate = useCallback((nextRoute: AppRoute, replace = false) => {
     setRoute(nextRoute);
@@ -70,8 +72,9 @@ export default function App() {
   };
 
   useEffect(() => {
-    void getRedirectResult(auth).catch(() => {
-      // Redirect errors are ignored here; onAuthStateChanged handles active state
+    void getRedirectResult(auth).catch((err) => {
+      setAuthRedirectError(err);
+      setRoute('/login');
     });
     const unsub = onAuthStateChanged(auth, (u) => {
       setFirebaseUser(u);
@@ -79,6 +82,9 @@ export default function App() {
       if (!u) {
         setUserProfile(null);
         setProfileLoading(false);
+        setProfileError(null);
+      } else {
+        setAuthRedirectError(null);
       }
     });
     return unsub;
@@ -92,13 +98,14 @@ export default function App() {
 
     const initAndSubscribeProfile = async () => {
       setProfileLoading(true);
+      setProfileError(null);
       const userRef = doc(db, 'users', firebaseUser.uid);
 
       try {
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
           const isBootstrappedAdmin =
-            firebaseUser.email === 'kongsokla75@gmail.com' &&
+            firebaseUser.email?.toLowerCase() === 'kongsokla75@gmail.com' &&
             firebaseUser.emailVerified === true;
 
           const pendingName =
@@ -129,7 +136,11 @@ export default function App() {
         try {
           handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
         } catch (wrappedErr) {
-          if (active) setFatalError(wrappedErr as Error);
+          if (active) {
+            const rawMsg =
+              err instanceof Error ? err.message : (wrappedErr as Error)?.message || '';
+            setProfileError(rawMsg);
+          }
         }
         return;
       }
@@ -149,7 +160,11 @@ export default function App() {
           try {
             handleFirestoreError(err, OperationType.GET, `users/${firebaseUser.uid}`);
           } catch (wrappedErr) {
-            if (active) setFatalError(wrappedErr as Error);
+            if (active) {
+              const rawMsg =
+                err instanceof Error ? err.message : (wrappedErr as Error)?.message || '';
+              setProfileError(rawMsg);
+            }
           }
         }
       );
@@ -161,7 +176,7 @@ export default function App() {
       active = false;
       if (unsubProfile) unsubProfile();
     };
-  }, [authReady, firebaseUser]);
+  }, [authReady, firebaseUser, profileRetryTick]);
 
   const isAuthenticated = Boolean(firebaseUser && userProfile);
 
@@ -181,14 +196,47 @@ export default function App() {
   const handleSignOut = async () => {
     await signOut(auth);
     setRedirectNotice(false);
+    setProfileError(null);
+    setAuthRedirectError(null);
     navigate('/login');
   };
 
-  if (fatalError) {
-    throw fatalError;
-  }
-
   const renderContent = () => {
+    if (firebaseUser && profileError) {
+      return (
+        <div className="min-h-screen bg-[#FAF8F6] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-stone-200 rounded-2xl p-8 space-y-4">
+            <h2 className="text-lg font-bold text-stone-900">
+              {lang === 'km'
+                ? 'បានចូលគណនី Google រួច តែមិនអាចផ្ទុកប្រវត្តិអ្នកប្រើពី Firestore'
+                : 'Signed in, but could not load profile from Firestore'}
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed break-words">
+              {lang === 'km'
+                ? `សូមពិនិត្យថាអ្នកបាន Publish firestore.rules ថ្មីក្នុងគម្រោង mcs-docflow រួចហើយ។ (${profileError})`
+                : `Please confirm firestore.rules is published to your mcs-docflow Firebase project. (${profileError})`}
+            </p>
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setProfileRetryTick((n) => n + 1)}
+                className="px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold cursor-pointer"
+              >
+                {lang === 'km' ? 'ព្យាយាមម្តងទៀត' : 'Retry'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="px-4 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-sm font-medium cursor-pointer"
+              >
+                {lang === 'km' ? 'ចាកចេញ' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (!authReady || (firebaseUser && (profileLoading || !userProfile))) {
       return (
         <div className="min-h-screen bg-[#FAF8F6] flex items-center justify-center p-6">
@@ -249,9 +297,12 @@ export default function App() {
         <SignInPage
           lang={lang}
           redirectNotice={redirectNotice}
+          externalError={authRedirectError}
+          onClearExternalError={() => setAuthRedirectError(null)}
           onChangeLang={handleChangeLang}
           onBackHome={() => {
             setRedirectNotice(false);
+            setAuthRedirectError(null);
             navigate('/');
           }}
         />
